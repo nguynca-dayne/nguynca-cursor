@@ -1,16 +1,16 @@
 {
   "name": "nguynca-cursor",
   "productName": "Nguynca Cursor",
-  "version": "0.1.0",
-  "description": "Con mèo đuổi theo con trỏ chuột trên màn hình Windows",
+  "version": "0.2.0",
+  "description": "Mèo hoặc cá đuổi theo con trỏ chuột trên màn hình Windows",
   "main": "main.js",
   "private": true,
   "scripts": {
-    "sync-cat": "node tools/sync-cat.js",
     "icon": "electron tools/make-icon.js",
     "start": "electron .",
     "test": "node --test test/",
-    "build": "node tools/build.js"
+    "build": "node tools/build.js",
+    "sync": "node tools/sync.js"
   },
   "dependencies": {
     "koffi": "^3.5.1"

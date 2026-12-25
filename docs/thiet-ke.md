@@ -74,3 +74,18 @@ Vẽ tối đa 60 hình/giây, giảm xuống khi mèo ngủ, dừng hẳn khi �
 ## Cần tải về
 
 Electron (khung chạy app), `koffi` (gọi hàm Windows để đổi con trỏ) và công cụ đóng gói, đều từ kho npm chính thức. Tất cả nằm trong thư mục dự án, không cài vào hệ thống.
+
+## Bản 0.2: thêm cá, app chứa nhiều con vật
+
+- Hình và chuyển động của cá lấy từ `demo/fish-demo.html` (bản V3 đã duyệt). Chọn con vật trong menu cạnh đồng hồ, mỗi con nhớ màu riêng. Mặc định vẫn là mèo.
+- Con trỏ là bong bóng, cùng kiểu với demo. "Cài hoa" chỉ có ở mèo.
+
+| Bạn làm | Cá làm |
+|---|---|
+| Di chuột | Bơi theo; ở xa bơi nhanh hơn, tới gần thì chậm như demo |
+| Click trái | Tạo gợn nước ở chỗ click, bơi tới rồi đắc ý |
+| Click đúp | Lộn vòng tại chỗ |
+| Để yên 1 giây / 6 giây | Lơ lửng / ngủ |
+| Di chuột khi cá đang ngủ | Dậy, thổi bong bóng rồi bơi tiếp (thay cho phím M) |
+
+Khác demo gốc: cá được uốn trên từng cột điểm ảnh thay vì 30 lát, vì ở cỡ nhỏ các lát bị lộ sọc dọc.

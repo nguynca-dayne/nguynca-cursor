@@ -1,16 +1,13 @@
-// Tạo file .cur 32-bit: chấm tròn khử răng cưa, điểm click nằm đúng tâm.
+// Tạo file .cur 32-bit khử răng cưa, điểm click nằm đúng tâm: chấm tròn của mèo và bong bóng của cá.
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const cover = (d, r) => Math.max(0, Math.min(1, r - d + 0.5));
 
-function dotCursor(fur, edge, scale) {
-  const outer = 9 * scale, inner = 6.3 * scale;
-  const n = Math.max(32, Math.ceil((outer * 2 + 3) / 16) * 16), mid = n / 2;
-  const F = hex(fur), E = hex(edge), xor = Buffer.alloc(n * n * 4);
-  const cover = (d, r) => Math.max(0, Math.min(1, r - d + 0.5));
+function cursorFile(outer, pixel) { // pixel(x, y) tính từ tâm, trả về [r, g, b, độ đục 0..1]
+  const n = Math.max(32, Math.ceil((outer * 2 + 3) / 16) * 16), mid = n / 2, xor = Buffer.alloc(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const d = Math.hypot(x - mid, y - mid), a = cover(d, outer), k = cover(d, inner);
-    const o = ((n - 1 - y) * n + x) * 4; // ảnh BMP xếp từ dưới lên
-    for (let c = 0; c < 3; c++) xor[o + c] = Math.round(E[2 - c] + (F[2 - c] - E[2 - c]) * k);
-    xor[o + 3] = Math.round(a * 255);
+    const o = ((n - 1 - y) * n + x) * 4, p = pixel(x - mid, y - mid); // ảnh BMP xếp từ dưới lên
+    for (let c = 0; c < 3; c++) xor[o + c] = Math.round(p[2 - c]);
+    xor[o + 3] = Math.round(p[3] * 255);
   }
   const mask = Buffer.alloc(Math.ceil(n / 32) * 4 * n);
   const dib = Buffer.alloc(40);
@@ -23,4 +20,29 @@ function dotCursor(fur, edge, scale) {
   head.writeUInt32LE(40 + xor.length + mask.length, 14); head.writeUInt32LE(22, 18);
   return { size: n, hot: mid, data: Buffer.concat([head, dib, xor, mask]) };
 }
-module.exports = { dotCursor };
+
+function dotCursor(scale, fur, edge) {
+  const F = hex(fur), E = hex(edge);
+  return cursorFile(9 * scale, (x, y) => {
+    const d = Math.hypot(x, y), k = cover(d, 6.3 * scale);
+    return [...E.map((e, i) => e + (F[i] - e) * k), cover(d, 9 * scale)];
+  });
+}
+// Cùng các lớp màu với waterBubble() trong demo cá, to và đậm viền hơn một chút để dễ thấy khi làm chuột thật
+function bubbleCursor(scale, ring) {
+  const r = 8 * scale, R = hex(ring), cos = Math.cos(.7), sin = Math.sin(.7);
+  const band = (d, w) => cover(d, r + w * scale / 2) * (1 - cover(d, r - w * scale / 2));
+  return cursorFile(r + 1.8 * scale, (x, y) => {
+    const d = Math.hypot(x, y), hx = x + r * .26, hy = y + r * .35;
+    const shine = Math.hypot((hx * cos - hy * sin) / (r * .22), (hx * sin + hy * cos) / (r * .14));
+    let c = [0, 0, 0], a = 0;
+    for (const [rgb, k] of [[[221, 246, 255], cover(d, r) * .58], [[255, 255, 255], band(d, 3.6)], [[165, 218, 248], cover(d, r) * .36], [R, band(d, 1.8)],
+      [[255, 255, 255], Math.max(0, Math.min(1, (1 - shine) * r * .16 + .5)) * .93]]) {
+      const out = k + a * (1 - k);
+      if (out) c = c.map((v, i) => (rgb[i] * k + v * a * (1 - k)) / out);
+      a = out;
+    }
+    return [...c, a];
+  });
+}
+module.exports = { dotCursor, bubbleCursor };

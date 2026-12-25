@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Tray, Menu, screen, nativeImage, globalShortcut, ipcMain } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs'), path = require('node:path');
-const win32 = require('./win32'), settings = require('./settings'), { dotCursor } = require('./cursor-image');
+const win32 = require('./win32'), settings = require('./settings');
 
 const SHORTCUT = 'Control+Alt+M';
 let win, tray, watchdog, cfg, cfgFile, ready = false;
@@ -9,17 +9,20 @@ let paused = false, covered = false, display, sent = {}, wasDown = false, lastCl
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  // Mèo chỉ là một tấm hình nhỏ nên vẽ bằng CPU là đủ; tránh lỗi GPU sập lúc khởi động ở một số máy.
+  // Con vật chỉ là một tấm hình nhỏ nên vẽ bằng CPU là đủ; tránh lỗi GPU sập lúc khởi động ở một số máy.
   if (!process.argv.includes('--gpu')) app.disableHardwareAcceleration();
   app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
   app.whenReady().then(start);
-  app.on('second-instance', () => app.quit()); // bấm biểu tượng lần nữa là tắt mèo
+  app.on('second-instance', () => app.quit()); // bấm biểu tượng lần nữa là tắt
 }
+
+const pet = () => settings.PETS[cfg.pet];
+const trayImage = () => nativeImage.createFromPath(path.join(__dirname, 'assets', pet().icon)).resize({ width: 32, height: 32 });
+function sendConfig() { win.webContents.send('config', { ...cfg, color: cfg.colors[cfg.pet] }); }
 
 function applyCursor() {
   if (paused || covered) return win32.restoreCursors();
-  const [fur, edge] = settings.COLORS[cfg.color];
-  const c = dotCursor(fur, edge, Math.max(cfg.size, 0.8) * display.scaleFactor); // chấm không nhỏ quá để còn dễ thấy
+  const c = pet().cursor(Math.max(cfg.size, 0.8) * display.scaleFactor, ...pet().colors[cfg.colors[cfg.pet]]); // chấm không nhỏ quá để còn dễ thấy
   const file = path.join(app.getPath('userData'), 'cham.cur');
   fs.writeFileSync(file, c.data);
   if (!win32.setArrow(file, c.size)) console.error('Không đổi được con trỏ');
@@ -31,7 +34,7 @@ function startWatchdog() {
   watchdog.stdin.on('error', () => {});
   watchdog.unref();
 }
-// Chừa 1px ở đáy để Windows không coi cửa sổ mèo là ứng dụng toàn màn hình
+// Chừa 1px ở đáy để Windows không coi cửa sổ này là ứng dụng toàn màn hình
 const area = d => ({ ...d.bounds, height: d.bounds.height - 1 });
 
 function start() {
@@ -50,11 +53,11 @@ function start() {
   win.webContents.on('render-process-gone', () => app.quit());
   ipcMain.once('ready', () => {
     ready = true;
-    win.webContents.send('config', cfg);
+    sendConfig();
     win.setBounds(area(display));
     startWatchdog(); refresh();
   });
-  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets/icon.png')).resize({ width: 32, height: 32 }));
+  tray = new Tray(trayImage());
   tray.on('click', () => tray.popUpContextMenu());
   tray.on('double-click', togglePause);
   if (!globalShortcut.register(SHORTCUT, togglePause)) console.error('Phím tắt đang bị ứng dụng khác dùng');
@@ -66,7 +69,7 @@ function start() {
   win.on('closed', () => { ready = false; clearInterval(timer); });
 }
 
-function refresh() { // hiện/ẩn mèo và con trỏ theo trạng thái hiện tại
+function refresh() { // hiện/ẩn con vật và con trỏ theo trạng thái hiện tại
   const show = !paused && !covered;
   win.webContents.send('visible', show);
   if (show) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); } else win.hide();
@@ -76,7 +79,8 @@ function togglePause() { if (!ready) return; paused = !paused; refresh(); buildM
 function change(patch) {
   Object.assign(cfg, patch);
   try { settings.save(cfgFile, cfg); } catch (e) { console.error('Không lưu được cài đặt', e.message); }
-  win.webContents.send('config', cfg); applyCursor(); buildMenu();
+  sendConfig(); applyCursor(); buildMenu();
+  if (patch.pet) tray.setImage(trayImage());
 }
 
 function poll() {
@@ -110,10 +114,11 @@ function buildMenu() {
   const login = app.isPackaged && app.getLoginItemSettings().openAtLogin;
   tray.setToolTip(paused ? 'Nguynca Cursor (đang tạm dừng)' : 'Nguynca Cursor');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Màu', submenu: Object.keys(settings.COLORS).map(color => ({ label: color, type: 'radio', checked: cfg.color === color, click: () => change({ color }) })) },
+    { label: 'Con vật', submenu: Object.keys(settings.PETS).map(name => ({ label: name, type: 'radio', checked: cfg.pet === name, click: () => change({ pet: name }) })) },
+    { label: 'Màu', submenu: Object.keys(pet().colors).map(color => ({ label: color, type: 'radio', checked: cfg.colors[cfg.pet] === color, click: () => change({ colors: { ...cfg.colors, [cfg.pet]: color } }) })) },
     { label: 'Cỡ', submenu: Object.entries(settings.SIZES).map(([label, size]) => ({ label, type: 'radio', checked: cfg.size === size, click: () => change({ size }) })) },
-    { label: 'Cài hoa', type: 'checkbox', checked: cfg.flower, click: () => change({ flower: !cfg.flower }) },
-    { label: 'Âm thanh', type: 'checkbox', checked: cfg.sound, click: () => { change({ sound: !cfg.sound }); if (cfg.sound) win.webContents.send('meow'); } },
+    { label: 'Cài hoa', type: 'checkbox', visible: pet().flower, checked: cfg.flower, click: () => change({ flower: !cfg.flower }) },
+    { label: 'Âm thanh', type: 'checkbox', checked: cfg.sound, click: () => { change({ sound: !cfg.sound }); if (cfg.sound) win.webContents.send('voice'); } },
     { type: 'separator' },
     { label: 'Tạm dừng', type: 'checkbox', checked: paused, accelerator: SHORTCUT, registerAccelerator: false, click: togglePause },
     { label: 'Khởi động cùng Windows', type: 'checkbox', checked: login, enabled: app.isPackaged, click: () => { app.setLoginItemSettings({ openAtLogin: !login }); buildMenu(); } },

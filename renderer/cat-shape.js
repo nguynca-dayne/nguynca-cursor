@@ -1,4 +1,5 @@
-// TỰ SINH từ demo/cat-demo.html bằng "npm run sync-cat". Sửa dáng ở demo, đừng sửa ở đây.
+// TỰ SINH từ demo/cat-demo.html bằng "npm run sync". Sửa dáng ở demo, đừng sửa ở đây.
+const CatArt = (() => {
 // Hệ toạ độ mèo: quay mặt sang trái, mặt đất y=0, chân trước ở (0,0), chấm tròn ở (-DOT,-5).
 const DOT = 15, MID = 35;
 const COLORS = {
@@ -320,4 +321,5 @@ class Cat {
     g.fillStyle = '#1d2a24'; g.fillText('Meo!', bx, by); g.restore();
   }
 }
-
+return { Cat, DOT, MID, HEAD, ROLL_DURATION, setColor(name) { color = COLORS[name]; }, setFlower(on) { flower = on; } };
+})();
