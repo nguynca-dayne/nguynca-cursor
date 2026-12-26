@@ -73,16 +73,18 @@ test('mèo không rửa mặt, không ngáp', () => {
   for (let i = 0; i < 900; i++) { w.run(1 / 60); seen.add(w.get('pet.state')); }
   assert.deepEqual([...seen].sort(), ['sit', 'sleep', 'stand', 'walk'].filter(s => seen.has(s))); assert.ok(seen.has('sleep'));
 });
-test('tiếng meo: chỉ kêu khi bật âm thanh, thức dậy kêu đúng một tiếng, file MP3 còn nguyên', async () => {
-  const w = world(), decoded = []; let played = 0;
-  const node = { connect: n => n, start: () => { played++; }, gain: {} }, g = w.get('globalThis');
-  g.atob = atob; g.AudioContext = class { resume() {} createGain() { return node; } createBufferSource() { return node; } async decodeAudioData(b) { decoded.push(new Uint8Array(b)); return {}; } };
-  const wait = () => new Promise(r => setImmediate(r));
-  w.on.voice(); await wait(); assert.equal(played, 0);
-  w.on.config({ pet: 'Mèo', color: 'Đen', size: .7, flower: true, sound: true }); w.on.pointer(700, 400); w.run(9); w.on.pointer(900, 600); w.run(.1); await wait();
-  assert.equal(played, 1); w.on.voice(); await wait(); assert.equal(played, 2);
-  assert.equal(decoded.length, 1, 'chỉ giải mã một lần'); assert.ok(decoded[0].length > 5000);
-  assert.ok(Buffer.from(decoded[0].slice(0, 3)).toString() === 'ID3' || (decoded[0][0] === 0xFF && decoded[0][1] >= 0xE0), 'phải là MP3');
+test('tiếng meo: chỉ kêu khi bật âm thanh, thức dậy kêu đúng một tiếng; cao độ uốn vòm, hai đầu êm', () => {
+  const w = world(), heard = [], node = { connect: n => n, start() {}, gain: {} };
+  w.get('globalThis').AudioContext = class { sampleRate = 44100; resume() {} createGain() { return node; } createBufferSource() { return node; } createBuffer() { return { copyToChannel: x => heard.push(x) }; } };
+  w.on.voice(); assert.equal(heard.length, 0);
+  w.on.config({ pet: 'Mèo', color: 'Đen', size: .7, flower: true, sound: true }); w.on.pointer(700, 400); w.run(9); w.on.pointer(900, 600); w.run(.1);
+  assert.equal(heard.length, 1);
+  const x = heard[0], n = x.length, max = (a, b) => { let m = 0; for (let i = Math.floor(a * n); i < b * n; i++) m = Math.max(m, Math.abs(x[i])); return m; };
+  assert.ok(n > .4 * 44100 && n < .52 * 44100); assert.ok(x.every(v => Math.abs(v) <= 1)); // NaN cũng bị loại ở đây
+  assert.ok(max(0, .005) < .05 && max(.995, 1) < .05, 'hai đầu phải êm, không lụp bụp'); assert.ok(max(.2, .65) > .9);
+  const pitch = u => { const at = Math.floor(u * n), W = 1200; let best = 0, lag = 0; // tự tương quan
+    for (let l = 35; l < 80; l++) { let s = 0; for (let i = 0; i < W; i++) s += x[at + i] * x[at + i + l]; if (s > best) { best = s; lag = l; } } return 44100 / lag; };
+  assert.ok(pitch(.4) > pitch(.05) * 1.08 && pitch(.4) > pitch(.85) * 1.15, [.05, .4, .85].map(pitch).join());
 });
 test('mèo luôn nằm trong màn hình ở bốn góc và vẫn vồ được', () => {
   const w = world(); w.on.pointer(700, 400);

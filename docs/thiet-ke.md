@@ -104,4 +104,4 @@ Hình và chuyển động lấy từ bản thử `cat-scroll-v8.html`, **trừ 
 
 - **Đọc bánh xe:** cửa sổ con vật cho mọi thao tác xuyên qua nên không nhận được lệnh cuộn. App dùng Raw Input của Windows, đọc theo lô ở một luồng riêng. Không dùng "hook" chuột vì hook chen vào đường đi của chuột và có thể làm chuột trễ. Tắt đọc khi tạm dừng, khi có app toàn màn hình hoặc khi chọn cá.
 - **Khác bản thử:** giữ Ctrl để phóng to thì mèo vẫn lăn, vì app không đọc bàn phím. Mèo ở xa thì vừa lăn vừa đuổi nhanh hơn và không lăn ra ngoài mép màn hình.
-- **Tiếng meo:** "Pixel Cat Meow 01" từ thư viện EditAtlas, cắt đoạn im ở đầu còn 0,7 giây, nhúng ngay trong demo. Muốn đổi tiếng thì thay chuỗi `MEOW` trong demo rồi chạy `npm run sync`.
+- **Tiếng meo:** giọng mèo con, tự tổng hợp nên không cần file ghi âm. Cao độ uốn hình vòm, miệng ngậm rồi mở ra khép lại (m-i-a-o-u), mỗi lần kêu hơi khác nhau. Chỉnh giọng ở hằng số `MEOW` trong demo rồi chạy `npm run sync`.
