@@ -1,18 +1,11 @@
 // Hành vi của mèo. Lấy từ demo, thêm: chạy nhanh khi ở xa, không chạy ra ngoài mép màn hình, kêu khi thức dậy.
 const MEO = (() => {
-  const { Cat, DOT, MID, TAU, ACTIONS, ROLL, lerp, ease, circleGesture, setColor, setFlower } = CatArt, pet = new Cat('sit');
+  const { Cat, DOT, MID, TAU, ACTIONS, ROLL, lerp, ease, circleGesture, playMeow, setColor, setFlower } = CatArt, pet = new Cat('sit');
   let pending = null;
 
   function meow() {
     pet.say = now() + .9;
-    if (!sound) return;
-    const A = audio(), t = A.currentTime, o = A.createOscillator(), f = A.createBiquadFilter(), v = A.createGain(), n = .92 + Math.random() * .16;
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(480 * n, t); o.frequency.linearRampToValueAtTime(760 * n, t + .16); o.frequency.linearRampToValueAtTime(430 * n, t + .55);
-    f.type = 'bandpass'; f.Q.value = 3;
-    f.frequency.setValueAtTime(800, t); f.frequency.linearRampToValueAtTime(2000, t + .2); f.frequency.linearRampToValueAtTime(900, t + .55);
-    v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(.22, t + .08); v.gain.exponentialRampToValueAtTime(.0001, t + .6);
-    o.connect(f).connect(v).connect(A.destination); o.start(t); o.stop(t + .62);
+    if (sound) playMeow(audio());
   }
 
   // ----- Thói quen chuột: rê chậm, rê nhanh rồi dừng, xoay vòng. Chỉ nhớ vài giây gần nhất. -----

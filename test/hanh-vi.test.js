@@ -73,6 +73,17 @@ test('mèo không rửa mặt, không ngáp', () => {
   for (let i = 0; i < 900; i++) { w.run(1 / 60); seen.add(w.get('pet.state')); }
   assert.deepEqual([...seen].sort(), ['sit', 'sleep', 'stand', 'walk'].filter(s => seen.has(s))); assert.ok(seen.has('sleep'));
 });
+test('tiếng meo: chỉ kêu khi bật âm thanh, thức dậy kêu đúng một tiếng, file MP3 còn nguyên', async () => {
+  const w = world(), decoded = []; let played = 0;
+  const node = { connect: n => n, start: () => { played++; }, gain: {} }, g = w.get('globalThis');
+  g.atob = atob; g.AudioContext = class { resume() {} createGain() { return node; } createBufferSource() { return node; } async decodeAudioData(b) { decoded.push(new Uint8Array(b)); return {}; } };
+  const wait = () => new Promise(r => setImmediate(r));
+  w.on.voice(); await wait(); assert.equal(played, 0);
+  w.on.config({ pet: 'Mèo', color: 'Đen', size: .7, flower: true, sound: true }); w.on.pointer(700, 400); w.run(9); w.on.pointer(900, 600); w.run(.1); await wait();
+  assert.equal(played, 1); w.on.voice(); await wait(); assert.equal(played, 2);
+  assert.equal(decoded.length, 1, 'chỉ giải mã một lần'); assert.ok(decoded[0].length > 5000);
+  assert.ok(Buffer.from(decoded[0].slice(0, 3)).toString() === 'ID3' || (decoded[0][0] === 0xFF && decoded[0][1] >= 0xE0), 'phải là MP3');
+});
 test('mèo luôn nằm trong màn hình ở bốn góc và vẫn vồ được', () => {
   const w = world(); w.on.pointer(700, 400);
   for (const [x, y] of [[0, 0], [1535, 0], [1535, 860], [0, 860]]) {
