@@ -4,7 +4,7 @@
 
 Con vật đuổi theo con trỏ chuột trên màn hình Windows. Mọi cú click đều xuyên qua nó.
 
-- **Mèo:** chuột thành chấm tròn; mèo chạy theo, vồ khi click, lăn khi click đúp, ngủ khi để yên.
+- **Mèo:** chuột thành chấm tròn; mèo chạy theo, vồ khi click, lăn khi click đúp, ngủ khi để yên. Cuộn chuột thì mèo cuộn tròn lăn theo, rê chậm thì rón rén, rê nhanh rồi dừng thì phanh, xoay vòng thì chóng mặt.
 - **Cá:** chuột thành bong bóng; cá bơi theo, tạo gợn nước khi click, lộn vòng khi click đúp, ngủ khi để yên.
 
 ## Dùng app
@@ -35,6 +35,7 @@ npm run build    # đóng gói vào thư mục dist
 | `settings.js` | Danh sách con vật, màu, cỡ và cài đặt được nhớ |
 | `main.js` | Cửa sổ trong suốt, khay hệ thống, đọc chuột |
 | `win32.js`, `cursor-image.js` | Đổi và trả lại con trỏ Windows |
+| `wheel.js` | Đọc bánh xe chuột ở luồng riêng, chỉ bật khi con vật đang hiện cần tới |
 | `watchdog.js` | Trả lại con trỏ nếu app bị tắt đột ngột |
 | `docs/thiet-ke.md` | Bản thiết kế |
 

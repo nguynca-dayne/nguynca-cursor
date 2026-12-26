@@ -1,10 +1,11 @@
 const { app, BrowserWindow, Tray, Menu, screen, nativeImage, globalShortcut, ipcMain } = require('electron');
 const { spawn } = require('node:child_process');
+const { Worker } = require('node:worker_threads');
 const fs = require('node:fs'), path = require('node:path');
 const win32 = require('./win32'), settings = require('./settings');
 
 const SHORTCUT = 'Control+Alt+M';
-let win, tray, watchdog, cfg, cfgFile, ready = false;
+let win, tray, watchdog, wheel, cfg, cfgFile, ready = false;
 let paused = false, covered = false, display, sent = {}, wasDown = false, lastClick = { t: 0, x: 0, y: 0 }, ticks = 0;
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -34,6 +35,12 @@ function startWatchdog() {
   watchdog.stdin.on('error', () => {});
   watchdog.unref();
 }
+function startWheel() { // hỏng thì mèo chỉ không lăn theo bánh xe, các phần khác vẫn chạy
+  wheel = new Worker(path.join(__dirname, 'wheel.js'));
+  wheel.on('message', delta => { if (ready && !paused && !covered) win.webContents.send('wheel', delta); });
+  wheel.on('error', e => console.error('Không đọc được bánh xe chuột', e.message));
+}
+const listenWheel = () => wheel?.postMessage(!paused && !covered && pet().wheel);
 // Chừa 1px ở đáy để Windows không coi cửa sổ này là ứng dụng toàn màn hình
 const area = d => ({ ...d.bounds, height: d.bounds.height - 1 });
 
@@ -55,7 +62,7 @@ function start() {
     ready = true;
     sendConfig();
     win.setBounds(area(display));
-    startWatchdog(); refresh();
+    startWatchdog(); startWheel(); refresh();
   });
   tray = new Tray(trayImage());
   tray.on('click', () => tray.popUpContextMenu());
@@ -73,14 +80,14 @@ function refresh() { // hiện/ẩn con vật và con trỏ theo trạng thái h
   const show = !paused && !covered;
   win.webContents.send('visible', show);
   if (show) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); } else win.hide();
-  applyCursor();
+  applyCursor(); listenWheel();
 }
 function togglePause() { if (!ready) return; paused = !paused; refresh(); buildMenu(); }
 function change(patch) {
   Object.assign(cfg, patch);
   try { settings.save(cfgFile, cfg); } catch (e) { console.error('Không lưu được cài đặt', e.message); }
   sendConfig(); applyCursor(); buildMenu();
-  if (patch.pet) tray.setImage(trayImage());
+  if (patch.pet) { tray.setImage(trayImage()); listenWheel(); }
 }
 
 function poll() {

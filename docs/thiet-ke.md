@@ -52,7 +52,7 @@ Phím M của demo bỏ đi, vì bạn cần gõ chữ M.
 
 ## Riêng tư
 
-App chỉ đọc vị trí chuột, trạng thái hai nút chuột và việc có cửa sổ toàn màn hình hay không. Không đọc bàn phím ngoài phím tắt đã đăng ký, không chụp màn hình, không kết nối mạng.
+App chỉ đọc vị trí chuột, trạng thái hai nút chuột, độ cuộn của bánh xe (từ bản 0.3) và việc có cửa sổ toàn màn hình hay không. Không đọc bàn phím ngoài phím tắt đã đăng ký, không chụp màn hình, không kết nối mạng.
 
 ## Hiệu năng
 
@@ -89,3 +89,18 @@ Electron (khung chạy app), `koffi` (gọi hàm Windows để đổi con trỏ)
 | Di chuột khi cá đang ngủ | Dậy, thổi bong bóng rồi bơi tiếp (thay cho phím M) |
 
 Khác demo gốc: cá được uốn trên từng cột điểm ảnh thay vì 30 lát, vì ở cỡ nhỏ các lát bị lộ sọc dọc.
+
+## Bản 0.3: mèo cuộn tròn theo bánh xe và nhận ra kiểu rê chuột
+
+Hình và chuyển động lấy từ bản thử `cat-scroll-v8.html`, **trừ hai động tác "Rửa mặt & vệ sinh" và "Ngáp ngủ"**: phần vẽ của chúng cũng được gỡ khỏi demo trong repo.
+
+| Bạn làm | Mèo làm |
+|---|---|
+| Cuộn chuột lên / xuống | Cuộn tròn, mỗi nấc lăn một vòng theo chiều cuộn; cuộn liên tục thì lăn liên tục |
+| Rê chuột chậm | Rón rén |
+| Rê nhanh rồi dừng | Phanh khi tới gần chấm |
+| Xoay chuột thành vòng tròn | Chóng mặt |
+| Di chuột khi mèo đang ngủ | Vươn vai, kêu "Meo!" rồi đuổi tiếp |
+
+- **Đọc bánh xe:** cửa sổ con vật cho mọi thao tác xuyên qua nên không nhận được lệnh cuộn. App dùng Raw Input của Windows, đọc theo lô ở một luồng riêng. Không dùng "hook" chuột vì hook chen vào đường đi của chuột và có thể làm chuột trễ. Tắt đọc khi tạm dừng, khi có app toàn màn hình hoặc khi chọn cá.
+- **Khác bản thử:** giữ Ctrl để phóng to thì mèo vẫn lăn, vì app không đọc bàn phím. Mèo ở xa thì vừa lăn vừa đuổi nhanh hơn và không lăn ra ngoài mép màn hình.

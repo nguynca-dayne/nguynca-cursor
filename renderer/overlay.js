@@ -45,13 +45,15 @@ app.on('config', c => {
   }
   con.config(c); wake();
 });
-app.on('visible', v => { visible = v; clearTimeout(timer); if (v) { prev = lastMove = now(); loop(); } });
-app.on('shift', d => { bx += d.x; by += d.y; });
+app.on('visible', v => { visible = v; clearTimeout(timer); if (v) { prev = lastMove = now(); loop(); } else con.stop(); });
+app.on('shift', d => { bx += d.x; by += d.y; con.shift?.(); });
 app.on('pointer', (x, y) => {
+  con.move?.(x, y, now());
   mx = x; my = y; lastMove = now();
   if (!started) { started = true; con.start(); }
   if (con.fps(now()) < 60) wake();
 });
 app.on('click', twice => { con.click(twice); wake(); });
+app.on('wheel', delta => { if (started && con.wheel) { con.wheel(delta); wake(); } });
 app.on('voice', () => con.voice());
 app.ready();

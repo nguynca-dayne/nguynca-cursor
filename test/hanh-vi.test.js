@@ -1,9 +1,9 @@
 // Chạy đúng mã của cửa sổ con vật với đồng hồ giả, không cần màn hình.
 const test = require('node:test'), assert = require('node:assert'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 function world(pet = 'Mèo', color = 'Đen') {
-  const on = {}, clock = { t: 0 }, any = new Proxy(function () {}, { get: () => any, set: () => true, apply: () => any });
+  const on = {}, clock = { t: 0 }, any = new Proxy(function () {}, { get: (_, key) => key === Symbol.toPrimitive ? () => 1 : any, set: () => true, apply: () => any });
   const canvas = { getContext: () => any, style: {}, width: 0, height: 0, remove() {} };
-  const c = vm.createContext({ document: { getElementById: () => canvas, createElement: () => ({ ...canvas, style: {} }), body: { prepend() {} } }, Image: function () {}, performance: { now: () => clock.t * 1000 }, Path2D: function () {},
+  const c = vm.createContext({ document: { getElementById: () => canvas, createElement: () => ({ ...canvas, style: {} }), body: { prepend() {} } }, Image: function () {}, performance: { now: () => clock.t * 1000 }, Path2D: class { addPath() {} rect() {} arc() {} }, DOMMatrix: class {},
     innerWidth: 1536, innerHeight: 863, devicePixelRatio: 1.25, setTimeout: () => 0, clearTimeout() {}, console, app: { on: (n, f) => { on[n] = f; }, ready() {} } });
   for (const f of ['cat-shape.js', 'cat.js', 'fish-shape.js', 'fish.js', 'overlay.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../renderer', f), 'utf8'), c);
   const get = s => vm.runInContext(s, c);
@@ -19,7 +19,59 @@ test('đuổi, vồ, lăn, ngủ, thức dậy kêu meo', () => {
   assert.ok(n < 60, 'phải tới nơi trong 1 giây'); assert.ok(w.get('Math.hypot(bx-(mx+face*50*size),by-(my+5*size))') < 9 * .7);
   w.on.click(false); w.on.click(true); w.run(1.4); assert.equal(w.get('pet.state'), 'roll'); assert.ok(w.get('pet.cur.roll') > .95);
   w.run(12); assert.equal(w.get('pet.state'), 'sleep');
-  w.on.pointer(900, 600); w.run(.1); assert.equal(w.get('pet.state'), 'walk'); assert.ok(w.get('pet.say > now()'));
+  w.on.pointer(900, 600); w.run(.1); assert.equal(w.get('pet.state'), 'stretch'); assert.ok(w.get('pet.say > now()'));
+  w.run(1.3); assert.equal(w.get('pet.state'), 'walk'); // vươn vai xong thì đuổi tiếp
+});
+// Rê chuột theo đường cho trước, mỗi 1/60 giây một điểm; trả về các tư thế đã đi qua
+function glide(w, secs, at) {
+  const seen = new Set();
+  for (let i = 1; i <= secs * 60; i++) { w.on.pointer(...at(i / 60)); w.run(1 / 60); seen.add(w.get('pet.state')); }
+  return seen;
+}
+test('một nấc bánh xe lăn đúng một vòng, cả hai chiều; cuộn dồn thì lăn nhiều vòng rồi dừng', () => {
+  const w = world(); w.on.pointer(700, 400); w.run(2);
+  const turns = () => { let n = 0, last = 0, max = 0; while (w.get('pet.scrollAngle') !== 0 || !n) { w.run(1 / 60); const a = w.get('pet.scrollAngle'); if (a) last = a; max = Math.max(max, Math.abs(a)); if (++n > 600) assert.fail('lăn mãi không dừng'); } return [Math.round(last / Math.PI / 2), n / 60, max]; };
+  for (const delta of [100, -100]) {
+    w.on.wheel(delta); w.run(.1); assert.equal(w.get('pet.state'), 'scrollRoll');
+    const [n, secs] = turns(); assert.equal(n, Math.sign(delta)); assert.ok(secs < 1.5, 'lăn xong trong 1,5 giây: ' + secs);
+    w.run(.5); assert.equal(w.get('pet.state'), 'stand'); assert.ok(w.get('pet.cur.curl') < .05);
+  }
+  for (let i = 0; i < 40; i++) { w.on.wheel(100); w.run(.05); }
+  assert.equal(w.get('pet.state'), 'scrollRoll'); assert.ok(turns()[0] >= 3);
+  w.on.wheel(8); w.run(.1); assert.equal(w.get('pet.state'), 'stand', 'chạm nhẹ trackpad thì không lăn');
+  for (let i = 0; i < 8; i++) { w.on.wheel(8); w.run(1 / 60); } assert.equal(w.get('pet.state'), 'scrollRoll');
+});
+test('bánh xe: đánh thức mèo đang ngủ, bỏ cú vồ đang chờ, không làm gì cá', () => {
+  const w = world(); w.on.pointer(700, 400); w.run(9); assert.equal(w.get('pet.state'), 'sleep');
+  w.on.wheel(100); w.run(.1); assert.equal(w.get('pet.state'), 'scrollRoll');
+  w.run(3); w.on.pointer(100, 400); w.on.click(false); w.on.wheel(100); assert.equal(w.get('con.pending'), null);
+  w.on.visible(false); assert.equal(w.get('pet.scrollAngle'), 0); w.on.visible(true); w.run(.2); assert.notEqual(w.get('pet.state'), 'scrollRoll');
+  const c = world('Cá', 'Xanh baby'); c.on.pointer(700, 400); c.run(.5); c.on.wheel(100); c.run(.2);
+});
+test('rê chậm thì rón rén, rê nhanh rồi dừng thì phanh, xoay vòng thì chóng mặt', () => {
+  const w = world(); w.on.pointer(300, 400); w.run(1.5);
+  assert.ok(glide(w, 2, t => [300 + Math.round(60 * t), 400]).has('sneak')); w.run(2);
+  glide(w, .5, t => [420 + 1400 * t, 400]);
+  let n = 0; while (w.get('pet.state') !== 'brake' && n++ < 150) w.run(1 / 60); assert.ok(n < 150, 'phải phanh khi tới gần');
+  w.run(4); const seen = glide(w, 1.6, t => [900 + 70 * Math.cos(t * 9), 400 + 70 * Math.sin(t * 9)]);
+  assert.ok(seen.has('dizzy')); w.run(3); assert.equal(w.get('pet.state'), 'sit');
+});
+test('di chuột bình thường không làm mèo chóng mặt; sang màn hình khác không tính là rê nhanh', () => {
+  const w = world(); w.on.pointer(200, 200); w.run(1);
+  assert.ok(!glide(w, 4, t => [200 + 250 * t, 400 + 120 * Math.sin(t * 5)]).has('dizzy')); w.run(5);
+  w.on.shift({ x: 1536, y: 0 }); w.on.pointer(20, 400); assert.equal(w.get('MEO.pending'), null);
+  let braked = false; for (let i = 0; i < 180; i++) { w.run(1 / 60); braked ||= w.get('pet.state') === 'brake'; } assert.ok(!braked);
+});
+test('đang lăn mà chuột ra mép thì mèo vẫn nằm trong màn hình', () => {
+  const w = world(); w.on.pointer(700, 400); w.run(1);
+  for (const x of [0, 1535]) for (let i = 0; i < 60; i++) {
+    w.on.pointer(x, 400); w.on.wheel(100); w.run(.05); const bx = w.get('bx'); assert.ok(bx > 30 && bx < 1506, String(bx));
+  }
+});
+test('mèo không rửa mặt, không ngáp', () => {
+  const w = world(); w.on.pointer(700, 400); const seen = new Set();
+  for (let i = 0; i < 900; i++) { w.run(1 / 60); seen.add(w.get('pet.state')); }
+  assert.deepEqual([...seen].sort(), ['sit', 'sleep', 'stand', 'walk'].filter(s => seen.has(s))); assert.ok(seen.has('sleep'));
 });
 test('mèo luôn nằm trong màn hình ở bốn góc và vẫn vồ được', () => {
   const w = world(); w.on.pointer(700, 400);
