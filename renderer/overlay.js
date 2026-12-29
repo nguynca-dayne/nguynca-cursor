@@ -4,7 +4,7 @@ const cv = document.getElementById('pet'), g = cv.getContext('2d');
 const now = () => performance.now() / 1000;
 const PETS = { 'Mèo': MEO, 'Cá': CA };
 let con = MEO, pet = con.pet;
-let size = .7, sound = false, visible = false, started = false;
+let size = .7, sound = false, hand = false, visible = false, started = false;
 let mx = 0, my = 0, bx = 0, by = 0, face = 1, faceTo = 1;
 let lastMove = now(), actionEnd = 0, prev = now(), timer = 0;
 
@@ -45,7 +45,7 @@ app.on('config', c => {
   }
   con.config(c); wake();
 });
-app.on('visible', v => { visible = v; clearTimeout(timer); if (v) { prev = lastMove = now(); loop(); } else con.stop(); });
+app.on('visible', v => { visible = v; clearTimeout(timer); if (v) { prev = lastMove = now(); if (started) con.back?.(); loop(); } else con.stop(); });
 app.on('shift', d => { bx += d.x; by += d.y; con.shift?.(); });
 app.on('pointer', (x, y) => {
   con.move?.(x, y, now());
@@ -54,6 +54,8 @@ app.on('pointer', (x, y) => {
   if (con.fps(now()) < 60) wake();
 });
 app.on('click', twice => { con.click(twice); wake(); });
+app.on('release', () => { con.release?.(); wake(); });
+app.on('hand', v => { hand = v; wake(); }); // chuột đang là hình bàn tay, tức là nằm trên nút hoặc liên kết
 app.on('wheel', delta => { if (started && con.wheel) { con.wheel(delta); wake(); } });
 app.on('voice', () => con.voice());
 app.ready();

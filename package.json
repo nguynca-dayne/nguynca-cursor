@@ -1,7 +1,7 @@
 {
   "name": "nguynca-cursor",
   "productName": "Nguynca Cursor",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Mèo hoặc cá đuổi theo con trỏ chuột trên màn hình Windows",
   "main": "main.js",
   "private": true,

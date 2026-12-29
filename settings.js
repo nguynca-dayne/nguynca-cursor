@@ -1,12 +1,12 @@
 const fs = require('node:fs');
 const { dotCursor, bubbleCursor } = require('./cursor-image');
 // Thêm con mới: thêm một mục ở đây, một mục trong PETS của renderer/overlay.js và một mục trong tools/sync.js.
-// flower: có cài hoa. wheel: có phản ứng với bánh xe chuột (hàm wheel trong hành vi của con đó).
+// flower: có cài hoa. wheel: có phản ứng với bánh xe chuột (hàm wheel trong hành vi của con đó). hand: có để ý lúc chuột nằm trên nút hoặc liên kết.
 // colors: tên màu -> các màu dùng để vẽ con trỏ. Màu của con vật nằm trong demo, tên phải trùng nhau.
 const PETS = {
-  'Mèo': { icon: 'icon.png', cursor: dotCursor, flower: true, wheel: true,
+  'Mèo': { icon: 'icon.png', cursor: dotCursor, flower: true, wheel: true, hand: false,
     colors: { 'Đen': ['#0f0d0e', '#ffffff'], 'Xám': ['#9aa3ac', '#ffffff'], 'Cam': ['#f6ae5e', '#ffffff'], 'Trắng': ['#fffdf8', '#26282a'] } },
-  'Cá': { icon: 'icon-ca.png', cursor: bubbleCursor, flower: false, wheel: false,
+  'Cá': { icon: 'icon-ca.png', cursor: bubbleCursor, flower: false, wheel: true, hand: true,
     colors: { 'Xanh baby': ['#6596bc', '#a5caf5'], 'Hồng đào': ['#c77c83', '#f5abb3'], 'Xanh bạc hà': ['#579f83', '#abf5d4'], 'Tím lavender': ['#9483c8', '#cdaaf5'] } },
 };
 const SIZES = { 'Nhỏ': 0.5, 'Vừa': 0.7, 'Lớn': 1, 'Rất lớn': 1.4 };

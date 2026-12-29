@@ -5,7 +5,7 @@
 Con vật đuổi theo con trỏ chuột trên màn hình Windows. Mọi cú click đều xuyên qua nó.
 
 - **Mèo:** chuột thành chấm tròn; mèo chạy theo, vồ khi click, lăn khi click đúp, ngủ khi để yên. Cuộn chuột thì mèo cuộn tròn lăn theo, rê chậm thì rón rén, rê nhanh rồi dừng thì phanh, xoay vòng thì chóng mặt.
-- **Cá:** chuột thành bong bóng; cá bơi theo, tạo gợn nước khi click, lộn vòng khi click đúp, ngủ khi để yên.
+- **Cá:** chuột thành bong bóng; cá bơi theo, tạo gợn nước khi click, lộn vòng khi click đúp, ngủ khi để yên. Nhấn giữ thì cá thổi bong bóng, thả ra thì vỡ. Cuộn chuột thì cá lặn hoặc ngoi lên, rê nhanh thì bơi gấp rồi hãm lại, xoay vòng thì chóng mặt, lắc chuột thì giật mình, dừng trên nút hoặc liên kết thì tò mò.
 
 ## Dùng app
 

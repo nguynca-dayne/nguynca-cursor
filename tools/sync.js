@@ -5,7 +5,7 @@ const SHAPES = [
   { demo: 'cat-demo.html', out: 'cat-shape.js', name: 'CatArt', from: '// Hệ toạ độ mèo', to: '// ---------- Mèo theo chuột',
     gives: 'Cat, DOT, MID, TAU, HEAD, ACTIONS, ROLL, lerp, ease, circleGesture, playMeow, setColor(name) { color = COLORS[name]; }, setFlower(on) { flower = on; }' },
   { demo: 'fish-demo.html', out: 'fish-shape.js', name: 'FishArt', from: '// Hệ toạ độ: cá', to: '// --- Cá theo chuột',
-    gives: 'Fish, DUR, OFFSET, WAVE_TTL, drawRipple, artReady, setColor(name) { color = COLORS[name]; return artReady.then(() => { currentFrames = makePalette(name); }); }' },
+    gives: 'Fish, DUR, OFFSET, WAVE_TTL, clamp, ease, drawRipple, artReady, setColor(name) { color = COLORS[name]; return artReady.then(() => { currentFrames = makePalette(name); }); }' },
 ];
 function build(s) {
   const demo = fs.readFileSync(path.join(__dirname, '../demo', s.demo), 'utf8').replace(/\r\n/g, '\n');

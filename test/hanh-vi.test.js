@@ -41,12 +41,11 @@ test('một nấc bánh xe lăn đúng một vòng, cả hai chiều; cuộn d�
   w.on.wheel(8); w.run(.1); assert.equal(w.get('pet.state'), 'stand', 'chạm nhẹ trackpad thì không lăn');
   for (let i = 0; i < 8; i++) { w.on.wheel(8); w.run(1 / 60); } assert.equal(w.get('pet.state'), 'scrollRoll');
 });
-test('bánh xe: đánh thức mèo đang ngủ, bỏ cú vồ đang chờ, không làm gì cá', () => {
+test('bánh xe: đánh thức mèo đang ngủ, bỏ cú vồ đang chờ', () => {
   const w = world(); w.on.pointer(700, 400); w.run(9); assert.equal(w.get('pet.state'), 'sleep');
   w.on.wheel(100); w.run(.1); assert.equal(w.get('pet.state'), 'scrollRoll');
   w.run(3); w.on.pointer(100, 400); w.on.click(false); w.on.wheel(100); assert.equal(w.get('con.pending'), null);
   w.on.visible(false); assert.equal(w.get('pet.scrollAngle'), 0); w.on.visible(true); w.run(.2); assert.notEqual(w.get('pet.state'), 'scrollRoll');
-  const c = world('Cá', 'Xanh baby'); c.on.pointer(700, 400); c.run(.5); c.on.wheel(100); c.run(.2);
 });
 test('rê chậm thì rón rén, rê nhanh rồi dừng thì phanh, xoay vòng thì chóng mặt', () => {
   const w = world(); w.on.pointer(300, 400); w.run(1.5);
@@ -98,15 +97,55 @@ test('cá: bơi, gợn nước, đắc ý, lộn vòng, ngủ, thức dậy th�
   const w = world('Cá', 'Xanh baby'); w.on.pointer(200, 400); w.run(2);
   w.on.pointer(1200, 500); w.run(.2); assert.equal(w.get('pet.state'), 'swim');
   w.run(4.5); assert.equal(w.get('pet.state'), 'hover'); assert.ok(w.get('Math.hypot(bx-(mx+face*67*size),by-my)') < 5 * .7, 'phải theo kịp chuột');
-  w.on.click(false); w.run(.1); assert.equal(w.get('pet.state'), 'ripple'); assert.equal(w.get('con.waves'), 1);
+  w.on.click(false); w.on.release(); w.run(.1); assert.equal(w.get('pet.state'), 'ripple'); assert.equal(w.get('con.waves'), 1);
   w.run(1.8); assert.equal(w.get('pet.state'), 'happy');
   w.run(1.5); assert.equal(w.get('con.waves'), 0);
-  w.on.pointer(300, 300); w.on.click(false); // click ở xa: đuổi tới nơi rồi vẫn đắc ý
+  w.on.pointer(300, 300); w.on.click(false); w.on.release(); // click ở xa: đuổi tới nơi rồi vẫn đắc ý
   let n = 0; while (w.get('pet.state') !== 'happy' && n++ < 300) w.run(1 / 60);
   assert.ok(n < 300, 'phải đắc ý sau khi tới nơi');
-  w.on.click(false); w.on.click(true); w.run(1); assert.equal(w.get('pet.state'), 'roll');
+  w.on.click(false); w.on.click(true); w.on.release(); w.run(1); assert.equal(w.get('pet.state'), 'roll');
   w.run(9); assert.equal(w.get('pet.state'), 'sleep');
-  w.on.pointer(900, 600); w.run(.1); assert.equal(w.get('pet.state'), 'swim'); assert.ok(w.get('pet.say > now()'));
+  w.on.pointer(900, 600); w.run(.1); assert.equal(w.get('pet.state'), 'wake'); assert.ok(w.get('pet.say > now()'));
+  w.run(.9); assert.equal(w.get('pet.state'), 'swim');
+});
+test('cá theo bánh xe: xuống thì lặn, lên thì ngoi, cuộn dồn thì bị nước cuốn, ngừng thì về chỗ cũ', () => {
+  const w = world('Cá', 'Xanh baby'); w.on.pointer(700, 400); w.run(1.5); const y = w.get('by');
+  w.on.wheel(100); w.run(.2); assert.equal(w.get('pet.state'), 'dive'); assert.ok(w.get('by') > y + 2);
+  w.run(2); w.on.wheel(-100); w.run(.2); assert.equal(w.get('pet.state'), 'rise'); assert.ok(w.get('by') < y - 2);
+  for (let i = 0; i < 10; i++) { w.on.wheel(100); w.run(.05); } assert.equal(w.get('pet.state'), 'current');
+  w.run(3); assert.equal(w.get('pet.state'), 'hover'); assert.ok(Math.abs(w.get('by') - y) < 4);
+  w.on.click(false); w.on.click(true); w.on.release(); w.run(.2); w.on.wheel(100); w.run(.1); assert.equal(w.get('pet.state'), 'roll', 'đang lộn vòng thì lộn cho xong');
+});
+test('cá thổi bong bóng khi nhấn giữ, thả ra thì vỡ; click nhanh hoặc kéo thả thì không', () => {
+  const w = world('Cá', 'Xanh baby'); w.on.pointer(700, 400); w.run(1.5);
+  w.on.click(false); w.run(.5); assert.equal(w.get('pet.state'), 'hold'); const small = w.get('pet.charge');
+  w.on.pointer(760, 400); w.run(1); assert.equal(w.get('pet.state'), 'hold', 'bong bóng đã thổi thì mang theo được'); assert.ok(w.get('pet.charge') > small);
+  w.on.release(); assert.equal(w.get('pet.state'), 'pop'); assert.equal(w.get('pet.charge'), 0); assert.equal(w.get('con.waves'), 2);
+  w.run(4); assert.equal(w.get('con.waves'), 0);
+  w.on.click(false); w.run(.1); w.on.release(); w.run(.5); assert.equal(w.get('pet.state'), 'ripple'); w.run(5);
+  w.on.click(false); const seen = glide(w, 2, t => [760 + 200 * t, 400]); w.on.release(); w.run(.05);
+  assert.ok(!seen.has('hold') && w.get('pet.state') !== 'pop');
+  w.run(4); w.on.click(false); w.run(.6); w.on.visible(false); w.on.visible(true); w.on.release(); w.run(2); assert.notEqual(w.get('pet.state'), 'hold');
+});
+test('cá chóng mặt khi xoay chuột, giật mình khi lắc chuột hoặc bấm liên hồi; rê bình thường thì không', () => {
+  const w = world('Cá', 'Xanh baby'); w.on.pointer(700, 400); w.run(1);
+  assert.ok(glide(w, 1.8, t => [630 + 70 * Math.cos(t * 9), 400 + 70 * Math.sin(t * 9)]).has('dizzy')); w.run(5);
+  assert.ok(glide(w, 1, t => [700 + 90 * Math.sin(t * 22), 400]).has('shake')); w.run(5);
+  for (let i = 0; i < 4; i++) { w.on.click(i % 2 === 1); w.run(.05); w.on.release(); w.run(.1); } assert.equal(w.get('pet.state'), 'shake'); w.run(5);
+  const seen = glide(w, 5, t => [200 + 220 * t, 400 + 120 * Math.sin(t * 5)]); assert.ok(!seen.has('dizzy') && !seen.has('shake'), [...seen].join());
+});
+test('cá bơi gấp khi rê nhanh và chỉ hãm lại khi đã tới gần', () => {
+  const w = world('Cá', 'Xanh baby'); w.on.pointer(200, 400); w.run(1);
+  glide(w, .5, t => [200 + 2200 * t, 400]); assert.equal(w.get('pet.state'), 'rush');
+  let n = 0; while (w.get('pet.state') === 'rush' && n++ < 300) w.run(1 / 60);
+  assert.equal(w.get('pet.state'), 'brake'); assert.ok(w.get('Math.abs(bx-(mx+face*67*size))') < 125 * .7);
+  w.run(3); assert.equal(w.get('pet.state'), 'hover');
+  w.on.shift({ x: 1536, y: 0 }); w.on.pointer(20, 400); w.run(.05); assert.equal(w.get('pet.state'), 'swim', 'sang màn hình khác không tính là rê nhanh');
+});
+test('cá tò mò khi chuột dừng trên nút, để lâu vẫn ngủ; hiện lại thì mừng', () => {
+  const w = world('Cá', 'Xanh baby'); w.on.pointer(700, 400); w.on.hand(true); w.run(1.5); assert.equal(w.get('pet.state'), 'curious');
+  w.on.hand(false); w.run(.1); assert.equal(w.get('pet.state'), 'hover'); w.on.hand(true); w.run(6); assert.equal(w.get('pet.state'), 'sleep');
+  w.on.visible(false); w.on.visible(true); assert.equal(w.get('pet.state'), 'return'); w.run(1.5); assert.equal(w.get('pet.state'), 'curious');
 });
 test('cá luôn nằm trong màn hình ở bốn góc', () => {
   const w = world('Cá', 'Xanh baby'); w.on.pointer(700, 400);

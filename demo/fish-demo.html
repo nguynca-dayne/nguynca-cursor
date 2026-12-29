@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Demo cá cursor — V3 (Bơi chậm)</title>
+<title>Demo cá cursor — V4 (Cá có cảm xúc)</title>
 <style>
 :root{--bg:#dfe7e1;--ink:#1d2a24;--soft:#55655d;--card:#f3f6f3;--mat:#8dc9df;--blue:#91c7ee}
 *{box-sizing:border-box}
@@ -20,6 +20,12 @@ button.text{font:inherit;font-weight:600;color:var(--ink);background:var(--card)
 button.text:hover{background:#fff}
 button:focus-visible,input:focus-visible{outline:3px solid #68a9cd;outline-offset:2px}
 input[type=range]{accent-color:#68a9cd;width:140px}
+.live{display:flex;gap:10px;align-items:center;margin:-8px 0 20px;color:var(--soft);font-size:14px}
+.live i{width:8px;height:8px;background:#68a9cd;border-radius:50%;box-shadow:0 0 0 4px #68a9cd22}
+.live b{font-weight:600;color:var(--ink)}
+figure canvas{pointer-events:none}
+.scroll-test{margin:22px 0 0;padding:24px;background:var(--card);border-radius:16px;min-height:30vh;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.scroll-test h2{margin:0;font-size:22px}
 .poses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 figure{margin:0;background:var(--card);border-radius:16px;padding:8px 8px 14px;text-align:center}
 figure canvas{width:100%;height:210px;display:block}
@@ -32,14 +38,16 @@ figcaption b{display:block}figcaption span{color:var(--soft);font-size:14px}
 <body class="fish-on">
 <main>
 <h1>Cá nhỏ đuổi theo bong bóng</h1>
-<p>Di chuột để cá bơi lượn theo. Click để tạo gợn nước, click đúp để cá lộn vòng. Đứng yên 1 giây cá lơ lửng, 6 giây cá ngủ. Nhấn M để thổi bong bóng.</p>
+<p>Di chuột để cá bơi theo; xoay 2–3 vòng để cá chóng mặt; cuộn lên hoặc xuống để cá ngoi lên hoặc lặn. Nhấn giữ vùng trống để thổi bong bóng, click đúp để lộn vòng. Nhấn M để thổi bong bóng, Esc để tạm dừng.</p>
 <div class="controls">
   <div class="group" id="swatches"><span>Màu</span></div>
   <label class="group">Cỡ <input id="size" type="range" min=".6" max="1.8" step=".05" value="1"></label>
   <button class="text" id="sound" aria-pressed="false">Âm thanh: tắt</button>
   <button class="text" id="pause" aria-pressed="false">Tạm dừng cá</button>
 </div>
+<div class="live"><i></i> <span>Cá đang: <b id="status">Lơ lửng</b></span></div>
 <div class="poses" id="poses"></div>
+<section class="scroll-test"><h2>Thử dòng nước</h2><p>Cuộn lên, xuống hoặc cuộn thật nhanh. Cá sẽ chuyển hướng theo dòng nước, rồi lấy lại thăng bằng khi bạn dừng. Xoay chuột 2–3 vòng lớn trên vùng trống để thử chóng mặt.</p></section>
 </main>
 <canvas id="fish" aria-hidden="true"></canvas>
 <script>
@@ -47,10 +55,10 @@ figcaption b{display:block}figcaption span{color:var(--soft);font-size:14px}
 // Tạo hình gốc từ ảnh tham khảo: đầu tròn xanh pastel, bụng trắng, kính tròn, má hồng, đuôi chẻ.
 const TAU=Math.PI*2, MID=0, OFFSET=61;
 const COLORS={
- 'Xanh baby':{skin:'#afd5f5',fin:'#a2cbee',finNear:'#9cc7e9',belly:'#fffdfb',ink:'#202a34',dark:'#17232e',inner:'#6596bc',shine:'#e8f5ff',lip:'#252e36',lens:'rgba(228,246,255,.10)',cheek:'#f5acb7',bubble:'#a5caf5'},
- 'Hồng đào':{skin:'#f6c0bd',fin:'#eeaaa9',finNear:'#eda8ac',belly:'#fffdf9',ink:'#34262e',dark:'#2b2229',inner:'#c77c83',shine:'#ffe8e6',lip:'#35252b',lens:'rgba(255,246,240,.10)',cheek:'#ee8e9d',bubble:'#f5abb3'},
- 'Xanh bạc hà':{skin:'#a9ddc7',fin:'#92ceb7',finNear:'#8bcaad',belly:'#fffdf9',ink:'#263731',dark:'#21332c',inner:'#579f83',shine:'#e8faf0',lip:'#23332e',lens:'rgba(233,255,241,.10)',cheek:'#f0a8ac',bubble:'#abf5d4'},
- 'Tím lavender':{skin:'#cdbef1',fin:'#baa9e8',finNear:'#b3a0e1',belly:'#fffdfb',ink:'#302b43',dark:'#242139',inner:'#9483c8',shine:'#f5efff',lip:'#302b43',lens:'rgba(250,244,255,.10)',cheek:'#f1aacc',bubble:'#cdaaf5'}
+ 'Xanh baby':{skin:'#afd5f5',fin:'#a2cbee',finNear:'#9cc7e9',belly:'#fffdfb',ink:'#202a34',dark:'#17232e',inner:'#6596bc',shine:'#e8f5ff',lip:'#252e36',lens:'rgba(228,246,255,.10)',cheek:'#f5acb7',bubble:'#a5caf5',mark:'#487eaa',brow:'#526d89'},
+ 'Hồng đào':{skin:'#f6c0bd',fin:'#eeaaa9',finNear:'#eda8ac',belly:'#fffdf9',ink:'#34262e',dark:'#2b2229',inner:'#c77c83',shine:'#ffe8e6',lip:'#35252b',lens:'rgba(255,246,240,.10)',cheek:'#ee8e9d',bubble:'#f5abb3',mark:'#aa4853',brow:'#895259'},
+ 'Xanh bạc hà':{skin:'#a9ddc7',fin:'#92ceb7',finNear:'#8bcaad',belly:'#fffdf9',ink:'#263731',dark:'#21332c',inner:'#579f83',shine:'#e8faf0',lip:'#23332e',lens:'rgba(233,255,241,.10)',cheek:'#f0a8ac',bubble:'#abf5d4',mark:'#48aa7e',brow:'#528970'},
+ 'Tím lavender':{skin:'#cdbef1',fin:'#baa9e8',finNear:'#b3a0e1',belly:'#fffdfb',ink:'#302b43',dark:'#242139',inner:'#9483c8',shine:'#f5efff',lip:'#302b43',lens:'rgba(250,244,255,.10)',cheek:'#f1aacc',bubble:'#cdaaf5',mark:'#7648aa',brow:'#6c5289'}
 };
 let color=COLORS['Xanh baby'];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -103,6 +111,110 @@ function makePalette(name){
  });
  frames[name]=result;return result
 }
+// Chóng mặt: hai vòng xoắn là lớp mắt động, được vẽ ngay trong sprite
+// trước khi uốn thân, nên mắt luôn dính đúng vị trí trong gọng kính.
+const dizzyCache=new WeakMap();
+const eyeBox=SPRITE_BOXES[2];
+const eyePx=(x,y)=>({x:4*(eyeBox.dx+(x-eyeBox.x)*eyeBox.w/eyeBox.sw),y:4*(eyeBox.dy+(y-eyeBox.y)*eyeBox.h/eyeBox.sh)});
+const dizzyEyes=[
+ {mask:eyePx(155,922),rx:25.2,ry:28.3,center:eyePx(146,920),r:30},
+ {mask:eyePx(260,925),rx:27.5,ry:29.0,center:eyePx(272,921),r:33}
+];
+function cleanEyeSprite(palette){
+ let data=dizzyCache.get(palette);
+ if(!data){
+  const base=document.createElement('canvas');base.width=480;base.height=360;
+  const g=base.getContext('2d',{willReadFrequently:true});g.drawImage(palette[2],0,0);
+  const im=g.getImageData(0,0,480,360),d=im.data;
+  // Nền kính lấy từ chính các biểu cảm cùng nhân vật; xóa tròng mắt cũ
+  // nhưng giữ nguyên viền kính, ánh sáng, má hồng và các chi tiết còn lại.
+  const a=palette[1].getContext('2d').getImageData(0,0,480,360).data;
+  const b=palette[3].getContext('2d').getImageData(0,0,480,360).data;
+  const lumin=(p,i)=>.299*p[i]+.587*p[i+1]+.114*p[i+2];
+  for(const e of dizzyEyes){
+   const {x:cx,y:cy}=e.mask;
+   for(let y=Math.floor(cy-e.ry-3);y<=Math.ceil(cy+e.ry+3);y++){
+    for(let x=Math.floor(cx-e.rx-3);x<=Math.ceil(cx+e.rx+3);x++){
+     const n=Math.hypot((x-cx)/e.rx,(y-cy)/e.ry),f=1-ease((n-.94)/.15);
+     if(f<=0)continue;
+     const i=(y*480+x)*4,src=lumin(a,i)>=lumin(b,i)?a:b,light=lumin(src,i);
+     for(let j=0;j<3;j++){
+      const v=light>222||(src[i]>225&&src[i]-src[i+1]>15)?src[i+j]:[249,245,246][j];
+      d[i+j]=Math.round(d[i+j]*(1-f)+v*f);
+     }
+    }
+   }
+  }
+  g.putImageData(im,0,0);
+  const anim=document.createElement('canvas');anim.width=480;anim.height=360;anim.live=true; // vẽ lại mỗi khung hình, fitImage không được nhớ
+  data={base,anim,g:anim.getContext('2d')};dizzyCache.set(palette,data);
+ }
+ return data;
+}
+function dizzySprite(palette,w){
+ const data=cleanEyeSprite(palette);
+ const g=data.g;g.clearRect(0,0,480,360);g.drawImage(data.base,0,0);
+ g.lineCap='round';g.lineJoin='round';
+ for(const [i,e] of dizzyEyes.entries()){
+  g.beginPath();
+  const spin=w*6.2+i*.28;
+  for(let j=0;j<=90;j++){
+   const u=j/90,a=spin+u*TAU*1.82,r=e.r*(1-.94*u);
+   const x=e.center.x+Math.cos(a)*r,y=e.center.y+Math.sin(a)*r;
+   if(j===0)g.moveTo(x,y);else g.lineTo(x,y);
+  }
+  g.strokeStyle='#493a37';g.lineWidth=7.5;g.stroke();
+  g.strokeStyle='#efbb6e';g.lineWidth=3.9;g.stroke();
+ }
+ return data.anim;
+}
+// Giật mình: dùng lại nền kính sạch của chính nhân vật, nhưng vẽ đồng tử
+// thu nhỏ vừa phải từ đồng tử gốc, chân mày nhướn và miệng chữ O lớn.
+function shockSprite(palette,w){
+ const data=cleanEyeSprite(palette),g=data.g;
+ g.clearRect(0,0,480,360);g.drawImage(data.base,0,0);
+ const settle=ease((w-.40)/.85),pupilScale=.66+.12*settle;
+ for(const [i,e] of dizzyEyes.entries()){
+  // Lấy nguyên đồng tử và hai đốm phản sáng từ ảnh gốc, căn giữa
+  // lòng kính. Thu nhỏ vừa phải để mắt mở to nhưng không thành chấm đen.
+  const {x:sx,y:sy}=e.mask,rx=e.rx-1,ry=e.ry-1;
+  const px=e.center.x+(i===0?2.5:-2.5),py=e.center.y+2;
+  const wr=rx*pupilScale,hr=ry*pupilScale;
+  g.save();g.beginPath();g.ellipse(px,py,wr,hr,-.06,0,TAU);g.clip();
+  g.drawImage(palette[2],sx-rx,sy-ry,2*rx,2*ry,px-wr,py-hr,2*wr,2*hr);g.restore();
+  // Mày nhướn trên trán, tách khỏi viền kính để gương mặt sạch và rõ.
+  const bx=e.center.x+(i===0?14:0),by=e.center.y-(i===0?65:66)+3.5*settle;
+  g.beginPath();g.moveTo(bx-12,by+4);g.quadraticCurveTo(bx,by-7,bx+12,by+3);
+  g.strokeStyle=color.brow;g.lineWidth=5.4;g.lineCap='round';g.stroke();
+ }
+ const m=eyePx(203,984);
+ ellipse(g,m.x,m.y,15.5-2*settle,20.5-3*settle,0,'#33292e','#fff8f6',2);
+ ellipse(g,m.x,m.y+8.3,9.6,7.5,0,'#f3a7b2');
+ ellipse(g,m.x-3,m.y+5.7,3.1,1.6,-.4,'#fbd6dc');
+ return data.anim;
+}
+// Tò mò: ánh mắt hướng về điểm tương tác, một bên chân mày nhướn
+// và nụ cười khép miệng. Không dùng lại miệng chữ O của trạng thái giật mình.
+function curiousSprite(palette,w,lookX,lookY){
+ const data=cleanEyeSprite(palette),g=data.g;
+ g.clearRect(0,0,480,360);g.drawImage(data.base,0,0);
+ // Lấy miệng khép từ biểu cảm gốc; cắt theo vùng da nhỏ, giữ má hồng.
+ const m=eyePx(203,984);
+ g.save();g.beginPath();g.ellipse(m.x,m.y,25,19,0,0,TAU);g.clip();g.drawImage(palette[0],0,0);g.restore();
+ // Giữ đúng hình dáng đồng tử và đốm sáng của ảnh nhân vật gốc.
+ // Chỉ dịch đồng tử rất nhẹ, không ép nhỏ hoặc kéo sát viền kính.
+ const glanceX=clamp(lookX,-1,1)*4,glanceY=clamp(lookY,-1,1)*3.5;
+ for(const [i,e] of dizzyEyes.entries()){
+  const {x,y}=e.mask,rx=e.rx-1,ry=e.ry-1,dx=glanceX+(i===0?-2.5:4.5);
+  g.save();g.beginPath();g.ellipse(x+dx,y+glanceY,rx,ry,-.06,0,TAU);
+  g.clip();g.drawImage(palette[2],dx,glanceY);g.restore();
+ }
+ // Một chân mày nhỏ nằm trên trán, tách khỏi gọng kính và lòng trắng mắt.
+ const e=dizzyEyes[1],x=e.center.x,y=e.center.y-61-1.8*Math.sin(w*2.25);
+ g.beginPath();g.moveTo(x-13,y+3);g.quadraticCurveTo(x-1,y-6,x+12,y+2);
+ g.strokeStyle=color.brow;g.lineWidth=5.3;g.lineCap='round';g.stroke();
+ return data.anim;
+}
 function bodyMap(u,c){
  // Sóng lan từ đầu tới đuôi: đầu có chuyển động tịnh tiến và đổi góc nhẹ
  // như một khối, giữa thân cong mềm, biên độ tăng dần về phía đuôi.
@@ -117,12 +229,12 @@ let bendCanvas=null;
 const scaled=new Map(); // ảnh đã thu về đúng cỡ đang dùng, khỏi thu nhỏ lại ở từng cột
 function fitImage(img,k){
  const sizes=scaled.get(img)||new Map();scaled.set(img,sizes);
- if(!sizes.has(k)){
-  const c=document.createElement('canvas');c.width=Math.round(120*k);c.height=Math.round(90*k);
-  const q=c.getContext('2d',{willReadFrequently:true});q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(img,0,0,c.width,c.height);
-  sizes.set(k,c);
- }
- return sizes.get(k)
+ let c=sizes.get(k);
+ if(c&&!img.live)return c;
+ if(!c){c=document.createElement('canvas');c.width=Math.round(120*k);c.height=Math.round(90*k);sizes.set(k,c)}
+ const q=c.getContext('2d',{willReadFrequently:true});q.clearRect(0,0,c.width,c.height);
+ q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(img,0,0,c.width,c.height);
+ return c
 }
 function drawBent(g,img,c){
  // Uốn cả con cá trên một ảnh, từng cột 1px đúng khớp điểm ảnh nên không lộ sọc giữa các lát,
@@ -152,24 +264,35 @@ function waterBubble(g,x,y,r,a=1){
  ellipse(g,x-r*.26,y-r*.35,r*.22,r*.14,-.7,'rgba(255,255,255,.93)');
  g.restore()
 }
-const DUR={ripple:1.65,roll:2.0,happy:1.02};
+const DUR={ripple:1.65,roll:2.0,happy:1.02,dizzy:2.05,shake:1.48,pop:.76,return:1.12,wake:.85,brake:.52};
+const NAMES={swim:'Bơi theo chuột',stand:'Đứng yên',hover:'Lơ lửng',sleep:'Ngủ',happy:'Vui vẻ',ripple:'Tạo gợn nước',roll:'Lộn vòng',dizzy:'Chóng mặt',shake:'Giật mình',rush:'Bơi gấp',dive:'Lặn xuống',rise:'Ngoi lên',current:'Bị dòng nước cuốn',hold:'Thổi bong bóng',pop:'Bong bóng vỡ',curious:'Tò mò',lonely:'Đợi bạn quay lại',return:'Mừng bạn trở lại',wake:'Vừa thức giấc',brake:'Hãm lại'};
+function star(g,x,y,r,rot,alpha){
+ g.save();g.globalAlpha*=alpha;g.translate(x,y);g.rotate(rot);g.beginPath();
+ for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,d=i%2?r*.43:r;i?g.lineTo(Math.cos(a)*d,Math.sin(a)*d):g.moveTo(Math.cos(a)*d,Math.sin(a)*d)}
+ g.closePath();g.lineWidth=1.8;g.strokeStyle='#fff';g.stroke();g.fillStyle='#edba58';g.fill();g.restore();
+}
 const WAVE_LENGTH=2.05,WAVE_DELAY=.24,WAVE_TTL=WAVE_LENGTH+WAVE_DELAY*2+.08;
 class Fish {
  constructor(state='hover'){
   this.state=state;this.t0=0;this.time=0;this.phase=0;this.speed=0;this.tilt=0;this.swim=state==='swim'?.87:0;
-  this.lookX=-.7;this.lookY=0;this.eye=1;this.blink=0;this.say=0;this.turn=0;
+  this.lookX=-.7;this.lookY=0;this.eye=1;this.blink=0;this.say=0;this.turn=0;this.flow=0;this.flowDir=1;this.charge=0;this.exitDir=1;
  }
  set(state,t,force=false){
   if(state!==this.state||force){this.state=state;this.t0=t}
  }
  update(dt,t,travel=0,tilt=0){
-  const sw=this.state==='swim'||this.state==='ripple';
+  const sw=['swim','ripple','rush','dive','rise','current'].includes(this.state);
   const speed=clamp(travel/Math.max(.001,dt)/180,0,1);
   this.speed+=(speed-this.speed)*(1-Math.exp(-10*dt));
   this.swim+=(Number(sw)-this.swim)*(1-Math.exp(-dt*9));
   const w=Math.max(0,t-this.t0);
   let hz=this.state==='sleep'?.38:this.state==='hover'?.55:this.state==='happy'?.88:this.state==='roll'?1.8:.78+this.speed*.64;
   if(this.state==='ripple')hz=1.46-.43*ease(w/DUR.ripple);
+  if(this.state==='rush')hz=2.35;
+  if(['dive','rise','current'].includes(this.state))hz=1.15+this.flow*1.65;
+  if(this.state==='dizzy')hz=.84;
+  if(this.state==='shake')hz=1.75;
+  if(this.state==='hold')hz=.48;
   this.phase=(this.phase+dt*TAU*hz)%TAU;
   this.tilt+=(tilt-this.tilt)*(1-Math.exp(-dt*10));
   const eye=this.state==='sleep'?0:this.state==='happy'?.35:1;
@@ -190,6 +313,37 @@ class Fish {
    c.strength=.28;c.happy=1;c.mood=1;c.bob=-Math.sin(Math.min(1,w/.65)*Math.PI)*2.2;c.tilt+=Math.sin(w*4)*.037;
   }else if(state==='ripple'){
    const u=clamp(w/DUR.ripple,0,1);c.strength=.86-.18*u;c.mood=2;c.bob=Math.sin(this.phase)*.85;c.tilt+=Math.sin(this.phase)*.035-.045*Math.sin(u*Math.PI);
+  }else if(state==='dizzy'){
+   const decay=1-ease((w-.6)/1.45);
+   c.strength=.18+.26*decay;c.mood=2;c.tilt+=Math.sin(w*10)*.36*decay;c.ox=Math.sin(w*7)*5*decay;c.oy=Math.cos(w*6)*5*decay;
+  }else if(state==='shake'){
+   const recoil=w<.10?ease(w/.10):1-ease((w-.10)/.46);
+   const d=1-ease((w-.12)/.88), tremble=Math.sin(w*35)*3.6*d;
+   c.strength=.28+.40*d;c.mood=2;
+   c.ox=22*recoil+tremble;c.oy=-13*recoil+Math.sin(w*29)*1.8*d;
+   c.tilt+=.22*recoil+Math.sin(w*23)*.10*d;
+   c.scaleX=1-.10*recoil;c.scaleY=1+.14*recoil;
+  }else if(state==='rush'){
+   c.strength=1.14;c.mood=2;c.tilt+=Math.sin(this.phase)*.075;c.bob=Math.sin(this.phase)*1.3;
+  }else if(['dive','rise','current'].includes(state)){
+   const d=state==='dive'?1:state==='rise'?-1:this.flowDir;
+   c.strength=.72+this.flow*.52;c.tilt=-d*(.40+.18*this.flow)+Math.sin(this.phase)*.045;
+   if(state==='current'){c.mood=2;c.tilt+=Math.sin(w*11)*.14;c.ox=Math.sin(w*7)*3}
+  }else if(state==='hold'){
+   c.strength=.15;c.mood=2;c.bob=Math.sin(w*3)*1.2;c.scaleX=1+.10*this.charge;c.scaleY=1+.08*this.charge;
+  }else if(state==='pop'){
+   c.strength=.34;c.mood=1;c.bob=-Math.sin(Math.PI*clamp(w/.6,0,1))*4;c.scaleX=1+.06*(1-ease(w/.45));
+  }else if(state==='curious'){
+   const leanIn=ease(w/.32);
+   c.strength=.19+.15*(1-leanIn);c.mood=0;
+   c.ox=-8.5*leanIn;c.bob=-2.2*leanIn+Math.sin(w*2.1)*1.3;
+   c.tilt=this.tilt*.24+leanIn*(.17+.12*Math.sin(w*2.1));
+  }else if(state==='lonely'){
+   c.strength=.09;c.mood=0;c.tilt+=.12;c.bob=Math.sin(w*1.7)*1.4;
+  }else if(state==='return'||state==='wake'){
+   c.strength=.74;c.mood=state==='return'?1:2;c.bob=-Math.sin(Math.PI*clamp(w/.8,0,1))*5;c.tilt+=Math.sin(w*7)*.12;
+  }else if(state==='brake'){
+   c.strength=.32;c.tilt+=.13*Math.sin(Math.PI*clamp(w/DUR.brake,0,1));c.ox=-6*Math.sin(Math.PI*clamp(w/DUR.brake,0,1));
   }else if(state==='roll'){
    const u=clamp((w-.13)/1.48,0,1),r=ease(u)*TAU;c.angle=r;c.ox=-Math.sin(r)*7;c.oy=(Math.cos(r)-1)*6;c.strength=.34;c.tilt*=1-ease(w/.24);
   }
@@ -200,14 +354,61 @@ class Fish {
  draw(g,x,y,s=1,face=1){
   if(!currentFrames)return;
   const c=this.frame();
-  g.save();g.translate(x,y);g.scale(s*face,s);g.translate(c.ox,c.bob+c.oy);g.rotate(c.tilt+c.angle);
-  drawBent(g,currentFrames[c.mood],c);g.restore();
+  g.save();g.translate(x,y);g.scale(s*face,s);g.translate(c.ox,c.bob+c.oy);g.rotate(c.tilt+c.angle);g.scale(c.scaleX||1,c.scaleY||1);
+  drawBent(g,this.state==='dizzy'?dizzySprite(currentFrames,c.w):this.state==='shake'?shockSprite(currentFrames,c.w):this.state==='curious'?curiousSprite(currentFrames,c.w,this.lookX,this.lookY):currentFrames[c.mood],c);g.restore();
   // Bong bóng không xoay theo thân.
   if(this.state==='sleep')this.sleepBubbles(g,x,y,s,face,c);
   else if(this.state==='happy')this.happyBubbles(g,x,y,s,face,c);
   else if(this.state==='hover'||this.state==='stand')this.breathe(g,x,y,s,face,c);
   if(this.state==='roll')this.rollBubbles(g,x,y,s,face,c);
   if(this.say>this.time)this.sayBubbles(g,x,y,s,face,c);
+  if(this.state==='dizzy'){
+   const a=Math.sin(Math.PI*clamp(c.w/DUR.dizzy,0,1));
+   for(let i=0;i<4;i++){const r=c.w*5+i*TAU/4;star(g,x+s*Math.cos(r)*34,y-s*42+s*Math.sin(r)*9,s*(5+i%2),r,a)}
+  }
+  if(this.state==='curious'){
+   const a=ease(c.w/.28),q=1+.06*Math.sin(c.w*3.2);
+   const X=x+face*s*(c.ox-35),Y=y+s*(c.bob-48-2.4*Math.sin(c.w*2.1));
+   // Dấu hỏi có nhịp nổi nhẹ, không bị soi gương khi cá đổi hướng.
+   g.save();g.translate(X,Y);g.scale(s*q,s*q);g.globalAlpha*=a;
+   g.rotate(-.13*face);g.beginPath();g.moveTo(-5,-9);
+   g.bezierCurveTo(-6,-15,7,-16,7,-8);g.bezierCurveTo(7,-4,0,-3,0,1);
+   g.lineCap='round';g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=7.2;g.stroke();
+   g.strokeStyle=color.mark;g.lineWidth=4.4;g.stroke();
+   circle(g,0,7.2,2.7,color.mark,'#fff',1.2);g.restore();
+  }
+  if(this.state==='shake'){
+   const bounce=ease(c.w/.09),fade=1-ease((c.w-.72)/.60),a=bounce*fade;
+   const X=x+face*s*(c.ox-43),Y=y+s*(c.oy+c.bob-41);
+   // Dấu chấm than và ba tia bất ngờ; luôn hướng thẳng, kể cả khi cá quay mặt.
+   g.save();g.translate(X,Y);g.scale(s,s);g.globalAlpha*=a;
+   g.rotate(-.12*face);
+   g.beginPath();g.moveTo(0,-13);g.lineTo(0,-4);
+   g.strokeStyle='#fff';g.lineWidth=7;g.lineCap='round';g.stroke();
+   g.strokeStyle='#e9913f';g.lineWidth=4.3;g.stroke();
+   circle(g,0,1.4,2.8,'#e9913f','#fff',1.2);
+   for(const n of [-1,1]){
+    g.beginPath();g.moveTo(n*7,-7);g.lineTo(n*11,-12);
+    g.strokeStyle='#fff';g.lineWidth=4;g.stroke();g.strokeStyle='#edab58';g.lineWidth=2.2;g.stroke();
+   }
+   g.restore();
+  }
+  if(['rush','dive','rise','current'].includes(this.state)){
+   const isRush=this.state==='rush',d=this.state==='rise'?-1:this.state==='dive'?1:this.flowDir;
+   for(let i=0;i<(isRush||this.state==='current'?5:3);i++){
+    const u=(c.w*(1.45+this.flow*.8)+i*.21)%1;
+    waterBubble(g,x+face*s*(45+u*(isRush?70:28)),y+s*(isRush?-u*17:-d*(u*34+5))+Math.sin(u*8+i)*5*s,s*(2+u*2.2),Math.sin(Math.PI*u)*.75);
+   }
+  }
+  if(this.state==='hold'){
+   const r=(5+this.charge*15)*s;
+   waterBubble(g,x-face*(51*s+r*.54),y-s*3-r*.15,r,.94);
+  }
+  if(this.state==='return')this.happyBubbles(g,x,y,s,face,c);
+  if(this.state==='pop'){
+   const u=clamp(c.w/.55,0,1);
+   for(let i=0;i<7;i++){const a=i*TAU/7;waterBubble(g,x-face*65*s+s*Math.cos(a)*(10+u*24),y+s*Math.sin(a)*(10+u*24),s*(2.5-u),1-u)}
+  }
  }
  breathe(g,x,y,s,f,c){
   for(let i=0;i<2;i++){
@@ -250,7 +451,11 @@ function dot(g,x,y,k=1){
 const $=id=>document.getElementById(id),cv=$('fish'),ctx=cv.getContext('2d'),now=()=>performance.now()/1000;
 const pet=new Fish('hover');pet.t0=now();
 let mx=innerWidth*.72,my=150,bx=mx+OFFSET,by=my,face=1,lastMove=now(),actionEnd=0,size=1,on=true,sound=false;
-let waves=[];
+let waves=[], trail=[], present=true, holdStart=0, holding=false, overControl=false;
+let speed=0,fastUntil=0,lastSample=null,gesture=[],gestureCooldown=0,scrollUntil=0,scrollLast=0,scrollPower=0,scrollDir=1,lastWheel=-99,prevScroll=scrollY,wasFast=false;
+let pointerDownAt=0,clicks=[];
+const motionPref=matchMedia('(prefers-reduced-motion: reduce)');
+if(motionPref.matches||matchMedia('(pointer: coarse)').matches){on=false;document.body.classList.remove('fish-on')}
 function fit(c,g){
  const r=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;
  if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
@@ -264,47 +469,135 @@ function blup(){
   const t=A.currentTime,o=A.createOscillator(),v=A.createGain();o.type='sine';o.frequency.setValueAtTime(280,t);o.frequency.exponentialRampToValueAtTime(760,t+.07);o.frequency.exponentialRampToValueAtTime(340,t+.16);v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(.11,t+.023);v.gain.exponentialRampToValueAtTime(.001,t+.19);o.connect(v).connect(A.destination);o.start(t);o.stop(t+.2)
  }catch{}
 }
+const control=e=>!!e.target.closest?.('button,input,a,select,textarea,label');
+function addWave(t,k=size){waves.push({x:mx,y:my,t,k});if(waves.length>14)waves.shift()}
 function userRipple(e){
- if(!on||e.button>0||e.target.closest?.('button,input'))return;
- const t=now();mx=e.clientX;my=e.clientY;waves.push({x:mx,y:my,t,k:size});if(waves.length>14)waves.shift();act('ripple',t);blup()
+ if(!on||e.pointerType!=='mouse'||e.button!==0||control(e))return;
+ const t=now();mx=e.clientX;my=e.clientY;holding=true;holdStart=t;pointerDownAt=t;
+ clicks=clicks.filter(x=>t-x<.85);clicks.push(t);
+ addWave(t);act('ripple',t);blup();
 }
-addEventListener('pointermove',e=>{if(e.clientX!==mx||e.clientY!==my)lastMove=now();mx=e.clientX;my=e.clientY});
-addEventListener('pointerdown',userRipple);
-addEventListener('dblclick',e=>{if(on&&!e.target.closest?.('button,input'))act('roll')});
-addEventListener('keydown',e=>{if(on&&!e.repeat&&e.key.toLowerCase()==='m'){const t=now();pet.say=t+.9;lastMove=t;blup()}if(e.key==='Escape'&&on)toggle()});
+function endHold(e){
+ if(!holding)return;
+ const t=now();holding=false;
+ if(t-holdStart>=.34){pet.charge=0;addWave(t,1.15*size);act('pop',t);blup()}
+ else if(clicks.length>=4){act('shake',t);clicks=[]}
+}
+const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function sampleGesture(x,y,t){
+ if(!lastSample){lastSample={x,y,t};gesture=[lastSample];return}
+ const dx=x-lastSample.x,dy=y-lastSample.y,len=Math.hypot(dx,dy),dt=t-lastSample.t;
+ if(dt>.28){gesture=[];speed=0}
+ if(len<5&&dt<.13)return;
+ const v=len/Math.max(.025,dt);speed=.6*speed+.4*Math.min(v,3200);
+ if(speed>1050){fastUntil=t+.28}
+ lastSample={x,y,t};gesture.push(lastSample);gesture=gesture.filter(p=>t-p.t<2.6);
+ if(t<gestureCooldown||gesture.length<12||holding||t<actionEnd&&['roll','pop','return'].includes(pet.state))return;
+ // A circle has repeated turns in the same direction and bounded horizontal/vertical extent.
+ let signed=0,abs=0,path=0,angles=[],xmin=x,xmax=x,ymin=y,ymax=y;
+ for(let i=1;i<gesture.length;i++){
+  const p=gesture[i],q=gesture[i-1],dx=p.x-q.x,dy=p.y-q.y;if(Math.hypot(dx,dy)<4)continue;
+  const a=Math.atan2(dy,dx);path+=Math.hypot(dx,dy);angles.push(a);
+  xmin=Math.min(xmin,p.x,q.x);xmax=Math.max(xmax,p.x,q.x);ymin=Math.min(ymin,p.y,q.y);ymax=Math.max(ymax,p.y,q.y);
+ }
+ for(let i=1;i<angles.length;i++){const a=wrapAngle(angles[i]-angles[i-1]);signed+=a;abs+=Math.abs(a)}
+ const w=xmax-xmin,h=ymax-ymin;
+ if(Math.abs(signed)>Math.PI*3.65&&Math.abs(signed)/Math.max(1,abs)>.72&&Math.min(w,h)>40&&Math.max(w,h)/Math.min(w,h)<2.4&&path>Math.max(w,h)*4.4){
+  act('dizzy',t);gestureCooldown=t+3.1;gesture=[];fastUntil=0;return
+ }
+ // Repeated horizontal reversals; ignore small movements and ordinary curved paths.
+ const recent=gesture.filter(p=>t-p.t<.95);
+ let flip=0,sign=0,anchor=recent[0],rx0=x,rx1=x,ry0=y,ry1=y;
+ for(const p of recent){rx0=Math.min(rx0,p.x);rx1=Math.max(rx1,p.x);ry0=Math.min(ry0,p.y);ry1=Math.max(ry1,p.y);const d=p.x-anchor.x;if(Math.abs(d)>28){const s=Math.sign(d);if(sign&&s!==sign)flip++;sign=s;anchor=p}}
+ if(flip>=3&&rx1-rx0>100&&ry1-ry0<(rx1-rx0)*.45){act('shake',t);gestureCooldown=t+1.8;gesture=[];fastUntil=0}
+}
+function enterPointer(t){
+ if(present)return;present=true;lastMove=t;gesture=[];lastSample=null;act('return',t)
+}
+function leavePointer(){
+ if(!on)return;present=false;holding=false;gesture=[];lastSample=null;speed=0;fastUntil=0;actionEnd=0;pet.set('lonely',now(),true);
+}
+addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse')return;
+ const t=now();if(!on)return;enterPointer(t);
+ const moved=Math.hypot(e.clientX-mx,e.clientY-my);
+ if(moved>1){
+  if(pet.state==='sleep')act('wake',t);
+  lastMove=t;sampleGesture(e.clientX,e.clientY,t);
+ }
+ mx=e.clientX;my=e.clientY;overControl=control(e);
+});
+addEventListener('pointerdown',userRipple);addEventListener('pointerup',endHold);addEventListener('pointercancel',()=>{holding=false});
+document.documentElement.addEventListener('pointerleave',leavePointer);
+addEventListener('blur',leavePointer);
+addEventListener('dblclick',e=>{if(on&&!control(e)){holding=false;act('roll')}});
+function flow(delta,t){
+ if(!on||!present||Math.abs(delta)<.1)return;
+ const dir=Math.sign(delta), elapsed=t-scrollLast;
+ const burst=dir===scrollDir&&elapsed<.12?scrollPower*.48:0;
+ scrollDir=dir;scrollPower=clamp(Math.abs(delta)/155+burst,.14,1);
+ scrollUntil=t+.25+scrollPower*.14;scrollLast=t;lastMove=t;
+}
+addEventListener('wheel',e=>{
+ if(e.ctrlKey||Math.abs(e.deltaY)<Math.abs(e.deltaX))return;
+ const t=now();lastWheel=t;flow(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1),t)
+},{passive:true});
+addEventListener('scroll',()=>{
+ const t=now(),y=scrollY,d=y-prevScroll;prevScroll=y;
+ if(t-lastWheel>.15)flow(d,t)
+},{passive:true});
+addEventListener('keydown',e=>{if(on&&!e.repeat&&e.key.toLowerCase()==='m'&&!control(e)){const t=now();pet.say=t+.9;lastMove=t;blup()}if(e.key==='Escape')toggle()});
 function step(dt,t){
  let active=t<actionEnd,locked=active&&pet.state==='roll';
- const idle=t-lastMove;
- // Cá hướng theo bóng khi vượt tâm, không ép thân mỏng để lật mặt.
- if(!locked&&(mx-bx)*face>11*size){face=-face;pet.turn=1}
+ const startled=active&&pet.state==='shake';
+ const idle=t-lastMove,flowing=t<scrollUntil;
+ const f=flowing?scrollPower:0;pet.flow+=(f-pet.flow)*(1-Math.exp(-dt*9));pet.flowDir=scrollDir;
+ const charged=holding&&t-holdStart>=.34;
+ if(!present){pet.set('lonely',t);actionEnd=0;active=false;locked=false}
+ else if(charged&&!locked){pet.set('hold',t);pet.charge=ease((t-holdStart-.34)/1.4);actionEnd=0;active=false}
+ else if(flowing&&!locked&&!(active&&['dizzy','shake','pop','return'].includes(pet.state))){
+  pet.set(scrollPower>.8?'current':scrollDir>0?'dive':'rise',t);actionEnd=0;active=false
+ }
+ let motionOverride=!present||charged||flowing&&!locked&&!(active&&['dizzy','shake','pop','return'].includes(pet.state));
+ if(!locked&&!(startled&&t-pet.t0<.28)&&(mx-bx)*face>11*size){face=-face;pet.turn=1}
  const visualOffset=pet.state==='ripple'?50:OFFSET;
- const dx=mx+face*visualOffset*size-bx,dy=my-by,dist=Math.hypot(dx,dy);
- if(!active&&pet.state==='ripple'&&idle<DUR.ripple+.55&&dist<100*size){pet.set('happy',t,true);actionEnd=t+DUR.happy;active=true}
+ const dx=mx+face*visualOffset*size-bx,dy=my+(flowing&&motionOverride?scrollDir*30*pet.flow:0)-by,dist=Math.hypot(dx,dy);
+ if(!motionOverride&&!active&&pet.state==='ripple'&&idle<DUR.ripple+.55&&dist<100*size){pet.set('happy',t,true);actionEnd=t+DUR.happy;active=true}
  if(active&&pet.state==='happy'&&dist>74*size){actionEnd=0;active=false}
- const chase=dist>4.5*size;
- if(!active)pet.set(chase?'swim':idle>=6?'sleep':idle>=1?'hover':'stand',t);
+ const chase=dist>4.5*size,fast=t<fastUntil;
+ if(!motionOverride&&!active){
+  if(fast)pet.set('rush',t);
+  else if(wasFast&&idle>.12&&dist<120*size){act('brake',t);active=true}
+  else if(overControl&&idle>.35&&dist<45*size)pet.set('curious',t);
+  else pet.set(chase?'swim':idle>=6?'sleep':idle>=1?'hover':'stand',t);
+ }
+ wasFast=fast;
  let go=0;
- if(!locked&&!(active&&pet.state==='happy'&&dist<65*size)&&dist>.1){
-  const max=(pet.state==='ripple'?265:185)*size;
+ if(present&&!locked&&!(active&&pet.state==='happy'&&dist<65*size)&&dist>.1){
+  let max=(pet.state==='rush'?390:pet.state==='current'?290:pet.state==='ripple'?265:pet.state==='dizzy'?92:pet.state==='shake'?(t-pet.t0<.23?0:92):pet.state==='hold'?125:185)*size;
   const remaining=Math.max(0,dist-(chase?0:Math.min(dist,2*size)));
-  go=Math.min(remaining*(1-Math.exp(-dt*(pet.state==='ripple'?5.7:4.1))),max*dt);
+  go=Math.min(remaining*(1-Math.exp(-dt*(pet.state==='ripple'?5.7:pet.state==='rush'?6.5:4.1))),max*dt);
   bx+=dx/dist*go;by+=dy/dist*go
  }
+ // Keep the body at least partially on-screen, without moving the real cursor marker.
+ bx=clamp(bx,Math.min(25*size,innerWidth/2),Math.max(innerWidth-25*size,innerWidth/2));by=clamp(by,Math.min(20*size,innerHeight/2),Math.max(innerHeight-20*size,innerHeight/2));
  const hdx=(mx-bx)*face,hdy=my-by,len=Math.max(1,Math.hypot(hdx,hdy));pet.lookX=hdx/len;pet.lookY=hdy/len;
- // Đầu hướng chéo lên/xuống khi bơi, giới hạn nghiêng để kính luôn dễ đọc.
  const lean=locked||!chase?0:clamp(Math.atan2(-dy,Math.abs(dx)+28*size),-.34,.34);
- pet.update(dt,t,go/size,lean)
+ pet.update(dt,t,go/size,lean);
+ const state=NAMES[pet.state]||pet.state;if($('status').textContent!==state)$('status').textContent=state;
 }
 // --- Sáu tư thế tự chạy như demo mèo ---
-const sheet=[['swim','Bơi','theo chuột'],['happy','Đắc ý','vừa tạo gợn nước'],['hover','Lơ lửng','yên 1 giây'],['ripple','Gợn nước','khi click'],['roll','Lộn vòng','khi click đúp'],['sleep','Ngủ','yên 6 giây']].map(([state,name,when])=>{
+const sheet=[['swim','Bơi','theo chuột'],['happy','Đắc ý','vừa tạo gợn nước'],['hover','Lơ lửng','yên 1 giây'],['ripple','Gợn nước','khi click'],['roll','Lộn vòng','khi click đúp'],['sleep','Ngủ','yên 6 giây'],['dizzy','Chóng mặt','hai mắt xoắn tròn khi xoay chuột'],['dive','Lặn xuống','cuộn xuống'],['rise','Ngoi lên','cuộn lên'],['current','Dòng nước cuốn','cuộn nhanh'],['hold','Thổi bong bóng','nhấn giữ chuột'],['rush','Bơi gấp','rê chuột nhanh'],['shake','Giật mình','mắt mở to, giật lùi khi lắc chuột'],['curious','Tò mò','nhướng mày, nhìn khi dừng trên nút bấm'],['pop','Bong bóng vỡ','thả chuột']].map(([state,name,when])=>{
  const fig=document.createElement('figure');fig.innerHTML='<canvas></canvas><figcaption><b>'+name+'</b><span>'+when+'</span></figcaption>';$('poses').append(fig);
  const c=fig.firstChild,p=new Fish(state);p.t0=now();return{c,g:c.getContext('2d'),p}
 });
 let prev=now(),sheetPrev=-Infinity;
 function preview(a,t,dt){
  const dur=DUR[a.p.state];if(dur&&t-a.p.t0>(a.p.state==='ripple'?WAVE_TTL+.3:dur+(a.p.state==='roll'?.8:.7)))a.p.set(a.p.state,t,true);
+ a.p.flow=a.p.state==='current'?.95:.44;a.p.flowDir=1;
+ if(a.p.state==='hold'){const phase=(t-a.p.t0)%3;a.p.charge=ease(phase/1.6)}
  a.p.update(dt,t,dt*(a.p.state==='swim'?75:0),0);
- const[w,h]=fit(a.c,a.g),roll=a.p.state==='roll',swim=a.p.state==='swim',k=Math.min((h-15)/(roll?158:124),w/175),cx=w/2+(a.p.state==='ripple'||swim?7*k:0)+(swim?Math.sin(t*.82)*k*5:0),cy=h*(roll?.47:.53)+(swim?Math.sin(t*.72)*k*2:0);
+ const[w,h]=fit(a.c,a.g),roll=a.p.state==='roll',swim=a.p.state==='swim',k=Math.min((h-15)/(roll?158:['shake','curious'].includes(a.p.state)?158:124),w/175),cx=w/2+(a.p.state==='ripple'||swim?7*k:0)+(swim?Math.sin(t*.82)*k*5:0),cy=h*(roll?.47:.53)+(swim?Math.sin(t*.72)*k*2:0);
  // Mảng nước oval thay cho tấm thảm của mèo, vẫn cùng bố cục bảng tư thế.
  ellipse(a.g,w/2,h-22,k*60,k*11,0,'rgba(125,193,221,.28)');
  ellipse(a.g,w/2,h-22,k*44,k*7,0,null,'rgba(115,174,197,.27)',1.05*k);
@@ -323,7 +616,7 @@ function loop(){
  if(on){
   step(dt,t);waves=waves.filter(w=>t-w.t<WAVE_TTL);
   for(const w of waves)drawRipple(ctx,w.x,w.y,w.t,t,w.k);
-  pet.draw(ctx,bx,by,size,face);dot(ctx,mx,my,size)
+  pet.draw(ctx,bx,by,size,face);if(present)dot(ctx,mx,my,size)
  }
  requestAnimationFrame(loop)
 }
@@ -333,7 +626,8 @@ for(const[name,c]of Object.entries(COLORS)){
 }
 $('size').oninput=e=>size=+e.target.value;
 $('sound').onclick=e=>{sound=!sound;e.target.textContent='Âm thanh: '+(sound?'bật':'tắt');e.target.ariaPressed=sound;if(sound)blup()};
-function toggle(){on=!on;document.body.classList.toggle('fish-on',on);$('pause').textContent=on?'Tạm dừng cá':'Gọi cá lại';$('pause').ariaPressed=!on;waves=[];actionEnd=0;lastMove=now()}
+function toggle(){on=!on;document.body.classList.toggle('fish-on',on);$('pause').textContent=on?'Tạm dừng cá':'Gọi cá lại';$('pause').ariaPressed=!on;waves=[];actionEnd=0;holding=false;gesture=[];lastSample=null;fastUntil=0;scrollUntil=0;present=true;lastMove=now();$('status').textContent=on?'Lơ lửng':'Tạm dừng'}
+if(!on){$('pause').textContent='Gọi cá lại';$('pause').ariaPressed=true;$('status').textContent='Tạm dừng'}
 $('pause').onclick=toggle;
 artReady.then(()=>{currentFrames=makePalette(paletteName);prev=now();loop()}).catch(()=>{document.body.classList.remove('fish-on');$('poses').textContent='Không tải được hình minh họa. Vui lòng mở lại tệp HTML.'});
 </script>

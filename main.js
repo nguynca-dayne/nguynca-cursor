@@ -6,7 +6,7 @@ const win32 = require('./win32'), settings = require('./settings');
 
 const SHORTCUT = 'Control+Alt+M';
 let win, tray, watchdog, wheel, cfg, cfgFile, ready = false;
-let paused = false, covered = false, display, sent = {}, wasDown = false, lastClick = { t: 0, x: 0, y: 0 }, ticks = 0;
+let paused = false, covered = false, display, sent = {}, wasDown = false, wasHand = false, lastClick = { t: 0, x: 0, y: 0 }, ticks = 0;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -35,7 +35,7 @@ function startWatchdog() {
   watchdog.stdin.on('error', () => {});
   watchdog.unref();
 }
-function startWheel() { // hỏng thì mèo chỉ không lăn theo bánh xe, các phần khác vẫn chạy
+function startWheel() { // hỏng thì con vật chỉ không theo bánh xe, các phần khác vẫn chạy
   wheel = new Worker(path.join(__dirname, 'wheel.js'));
   wheel.on('message', delta => { if (ready && !paused && !covered) win.webContents.send('wheel', delta); });
   wheel.on('error', e => console.error('Không đọc được bánh xe chuột', e.message));
@@ -109,11 +109,17 @@ function poll() {
   const x = p.x - display.bounds.x, y = p.y - display.bounds.y;
   if (x !== sent.x || y !== sent.y) { sent = { x, y }; win.webContents.send('pointer', x, y); }
 
-  if ((btn.down && !wasDown) || (btn.tapped && !btn.down && !wasDown)) {
+  if (ticks % 7 === 0 && pet().hand) { // khoảng 0,1 giây một lần
+    const h = win32.overHand();
+    if (h !== wasHand) { wasHand = h; win.webContents.send('hand', h); }
+  }
+  const pressed = !wasDown && (btn.down || btn.tapped);
+  if (pressed) {
     const t = Date.now(), twice = t - lastClick.t < win32.doubleClickMs() && Math.hypot(p.x - lastClick.x, p.y - lastClick.y) < 5;
     lastClick = { t: twice ? 0 : t, x: p.x, y: p.y };
     win.webContents.send('click', twice);
   }
+  if (!btn.down && (wasDown || pressed)) win.webContents.send('release');
   wasDown = btn.down;
 }
 

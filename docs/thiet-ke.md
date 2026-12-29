@@ -52,7 +52,7 @@ Phím M của demo bỏ đi, vì bạn cần gõ chữ M.
 
 ## Riêng tư
 
-App chỉ đọc vị trí chuột, trạng thái hai nút chuột, độ cuộn của bánh xe (từ bản 0.3) và việc có cửa sổ toàn màn hình hay không. Không đọc bàn phím ngoài phím tắt đã đăng ký, không chụp màn hình, không kết nối mạng.
+App chỉ đọc vị trí chuột, trạng thái hai nút chuột, độ cuộn của bánh xe (từ bản 0.3), con trỏ có đang là hình bàn tay hay không (từ bản 0.4, chỉ khi chọn cá) và việc có cửa sổ toàn màn hình hay không. Không đọc bàn phím ngoài phím tắt đã đăng ký, không chụp màn hình, không kết nối mạng.
 
 ## Hiệu năng
 
@@ -102,6 +102,28 @@ Hình và chuyển động lấy từ bản thử `cat-scroll-v8.html`, **trừ 
 | Xoay chuột thành vòng tròn | Chóng mặt |
 | Di chuột khi mèo đang ngủ | Vươn vai, kêu "Meo!" rồi đuổi tiếp |
 
-- **Đọc bánh xe:** cửa sổ con vật cho mọi thao tác xuyên qua nên không nhận được lệnh cuộn. App dùng Raw Input của Windows, đọc theo lô ở một luồng riêng. Không dùng "hook" chuột vì hook chen vào đường đi của chuột và có thể làm chuột trễ. Tắt đọc khi tạm dừng, khi có app toàn màn hình hoặc khi chọn cá.
+- **Đọc bánh xe:** cửa sổ con vật cho mọi thao tác xuyên qua nên không nhận được lệnh cuộn. App dùng Raw Input của Windows, đọc theo lô ở một luồng riêng. Không dùng "hook" chuột vì hook chen vào đường đi của chuột và có thể làm chuột trễ. Tắt đọc khi tạm dừng hoặc khi có app toàn màn hình.
 - **Khác bản thử:** giữ Ctrl để phóng to thì mèo vẫn lăn, vì app không đọc bàn phím. Mèo ở xa thì vừa lăn vừa đuổi nhanh hơn và không lăn ra ngoài mép màn hình.
 - **Tiếng meo:** giọng mèo con, tự tổng hợp nên không cần file ghi âm. Cao độ uốn hình vòm, miệng ngậm rồi mở ra khép lại (m-i-a-o-u), mỗi lần kêu hơi khác nhau. Chỉnh giọng ở hằng số `MEOW` trong demo rồi chạy `npm run sync`.
+
+## Bản 0.4: cá có cảm xúc
+
+Hình và chuyển động lấy từ bản thử `fish-cursor-v4.html`, giữ các chỉnh sửa đã có trong repo: bong bóng theo màu cá, uốn theo từng cột điểm ảnh, xoá vệt trắng quanh cá.
+
+| Bạn làm | Cá làm |
+|---|---|
+| Cuộn xuống / lên | Lặn xuống / ngoi lên; cuộn dồn thì bị dòng nước cuốn |
+| Nhấn giữ, rồi thả | Thổi bong bóng to dần, thả ra thì vỡ |
+| Rê chuột nhanh | Bơi gấp, tới gần nơi thì hãm lại |
+| Xoay chuột thành vòng tròn | Chóng mặt |
+| Lắc chuột ngang, hoặc bấm liên tiếp bốn lần | Giật mình |
+| Dừng chuột trên nút hoặc liên kết | Tò mò |
+| Di chuột khi cá đang ngủ | Thức giấc, thổi bong bóng rồi bơi tiếp |
+| Gọi cá lại sau khi tạm dừng, hoặc thoát app toàn màn hình | Mừng bạn trở lại |
+
+Khác bản thử:
+
+- **Kéo thả không tính là nhấn giữ:** chuột nhích quá 8 điểm trong 0,34 giây đầu thì cá vẫn bơi như thường, để bôi đen chữ hay kéo cửa sổ không làm cá thổi bong bóng.
+- **Tò mò:** app không thấy được nút của ứng dụng khác nên dựa vào con trỏ hình bàn tay của Windows. Nút không đổi con trỏ thành bàn tay thì cá không nhận ra. Để yên 6 giây thì cá vẫn ngủ.
+- **Dấu hỏi và lông mày đổi theo màu cá;** bản thử để màu xanh cho cả bốn màu.
+- **Bỏ "Đợi bạn quay lại":** trong bản thử, dáng này hiện khi chuột rời trang web; trên màn hình Windows chuột không rời đi đâu cả. Phần vẽ vẫn còn trong demo.
