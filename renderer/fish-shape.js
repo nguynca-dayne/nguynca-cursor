@@ -4,10 +4,10 @@ const FishArt = (() => {
 // Tạo hình gốc từ ảnh tham khảo: đầu tròn xanh pastel, bụng trắng, kính tròn, má hồng, đuôi chẻ.
 const TAU=Math.PI*2, MID=0, OFFSET=61;
 const COLORS={
- 'Xanh baby':{skin:'#afd5f5',fin:'#a2cbee',finNear:'#9cc7e9',belly:'#fffdfb',ink:'#202a34',dark:'#17232e',inner:'#6596bc',shine:'#e8f5ff',lip:'#252e36',lens:'rgba(228,246,255,.10)',cheek:'#f5acb7',bubble:'#a4d5f5'},
- 'Hồng đào':{skin:'#f6c0bd',fin:'#eeaaa9',finNear:'#eda8ac',belly:'#fffdf9',ink:'#34262e',dark:'#2b2229',inner:'#c77c83',shine:'#ffe8e6',lip:'#35252b',lens:'rgba(255,246,240,.10)',cheek:'#ee8e9d',bubble:'#efb7c4'},
- 'Xanh bạc hà':{skin:'#a9ddc7',fin:'#92ceb7',finNear:'#8bcaad',belly:'#fffdf9',ink:'#263731',dark:'#21332c',inner:'#579f83',shine:'#e8faf0',lip:'#23332e',lens:'rgba(233,255,241,.10)',cheek:'#f0a8ac',bubble:'#a2dcca'},
- 'Tím lavender':{skin:'#cdbef1',fin:'#baa9e8',finNear:'#b3a0e1',belly:'#fffdfb',ink:'#302b43',dark:'#242139',inner:'#9483c8',shine:'#f5efff',lip:'#302b43',lens:'rgba(250,244,255,.10)',cheek:'#f1aacc',bubble:'#c9bbf1'}
+ 'Xanh baby':{skin:'#afd5f5',fin:'#a2cbee',finNear:'#9cc7e9',belly:'#fffdfb',ink:'#202a34',dark:'#17232e',inner:'#6596bc',shine:'#e8f5ff',lip:'#252e36',lens:'rgba(228,246,255,.10)',cheek:'#f5acb7',bubble:'#a5caf5'},
+ 'Hồng đào':{skin:'#f6c0bd',fin:'#eeaaa9',finNear:'#eda8ac',belly:'#fffdf9',ink:'#34262e',dark:'#2b2229',inner:'#c77c83',shine:'#ffe8e6',lip:'#35252b',lens:'rgba(255,246,240,.10)',cheek:'#ee8e9d',bubble:'#f5abb3'},
+ 'Xanh bạc hà':{skin:'#a9ddc7',fin:'#92ceb7',finNear:'#8bcaad',belly:'#fffdf9',ink:'#263731',dark:'#21332c',inner:'#579f83',shine:'#e8faf0',lip:'#23332e',lens:'rgba(233,255,241,.10)',cheek:'#f0a8ac',bubble:'#abf5d4'},
+ 'Tím lavender':{skin:'#cdbef1',fin:'#baa9e8',finNear:'#b3a0e1',belly:'#fffdfb',ink:'#302b43',dark:'#242139',inner:'#9483c8',shine:'#f5efff',lip:'#302b43',lens:'rgba(250,244,255,.10)',cheek:'#f1aacc',bubble:'#cdaaf5'}
 };
 let color=COLORS['Xanh baby'];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -104,8 +104,8 @@ function heart(g,x,y,s,r=0){
 }
 function waterBubble(g,x,y,r,a=1){
  g.save();g.globalAlpha*=a;
- circle(g,x,y,r,'rgba(221,246,255,.58)','#fff',3.1);
- circle(g,x,y,r,'rgba(165,218,248,.36)',color.inner,1.3);
+ circle(g,x,y,r,'rgba(255,255,255,.58)','#fff',3.1);
+ circle(g,x,y,r,color.bubble+'8c',color.inner,1.3); // 8c: đục 55%
  ellipse(g,x-r*.26,y-r*.35,r*.22,r*.14,-.7,'rgba(255,255,255,.93)');
  g.restore()
 }

@@ -29,14 +29,14 @@ function dotCursor(scale, fur, edge) {
   });
 }
 // Cùng các lớp màu với waterBubble() trong demo cá, to và đậm viền hơn một chút để dễ thấy khi làm chuột thật
-function bubbleCursor(scale, ring) {
-  const r = 8 * scale, R = hex(ring), cos = Math.cos(.7), sin = Math.sin(.7);
+function bubbleCursor(scale, ring, fill) {
+  const r = 8 * scale, R = hex(ring), F = hex(fill), cos = Math.cos(.7), sin = Math.sin(.7);
   const band = (d, w) => cover(d, r + w * scale / 2) * (1 - cover(d, r - w * scale / 2));
   return cursorFile(r + 1.8 * scale, (x, y) => {
     const d = Math.hypot(x, y), hx = x + r * .26, hy = y + r * .35;
     const shine = Math.hypot((hx * cos - hy * sin) / (r * .22), (hx * sin + hy * cos) / (r * .14));
     let c = [0, 0, 0], a = 0;
-    for (const [rgb, k] of [[[221, 246, 255], cover(d, r) * .58], [[255, 255, 255], band(d, 3.6)], [[165, 218, 248], cover(d, r) * .36], [R, band(d, 1.8)],
+    for (const [rgb, k] of [[[255, 255, 255], cover(d, r) * .58], [[255, 255, 255], band(d, 3.6)], [F, cover(d, r) * .55], [R, band(d, 1.8)],
       [[255, 255, 255], Math.max(0, Math.min(1, (1 - shine) * r * .16 + .5)) * .93]]) {
       const out = k + a * (1 - k);
       if (out) c = c.map((v, i) => (rgb[i] * k + v * a * (1 - k)) / out);

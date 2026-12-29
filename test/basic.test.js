@@ -13,11 +13,28 @@ test('chấm: điểm click ở tâm, tâm đục, góc trong suốt', () => {
 });
 test('bong bóng: viền rõ, lòng trong hơn viền, góc trong suốt, điểm click ở tâm', () => {
   for (const scale of [0.8, 1, 1.25, 2.8]) {
-    const c = bubbleCursor(scale, '#6596bc'), n = c.size, alpha = (x, y) => c.data[62 + ((n - 1 - y) * n + x) * 4 + 3];
+    const c = bubbleCursor(scale, '#6596bc', '#a5caf5'), n = c.size, alpha = (x, y) => c.data[62 + ((n - 1 - y) * n + x) * 4 + 3];
     assert.equal(c.data.readUInt16LE(10), n / 2);
     assert.ok(alpha(n / 2 + Math.round(8 * scale), n / 2) > 240);
     assert.ok(alpha(n / 2, n / 2) > 120 && alpha(n / 2, n / 2) < 220);
     assert.equal(alpha(0, 0), 0); assert.ok(n / 2 > 9.8 * scale);
+  }
+});
+test('bong bóng đổi màu theo cá: con trỏ và bong bóng cá thổi cùng tông với thân cá', () => {
+  const { SHAPES, build } = require('../tools/sync'), fish = SHAPES.find(s => s.name === 'FishArt');
+  const art = new Function('Image', build(fish).replace(/return \{ (?=Fish,)/, 'return { waterBubble, COLORS, ') + 'return FishArt;')(function () {});
+  const hue = ([r, g, b]) => (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180 / Math.PI + 360) % 360;
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const body = { 'Xanh baby': '#a5caf5', 'Hồng đào': '#f5abb3', 'Xanh bạc hà': '#abf5d4', 'Tím lavender': '#cdaaf5' }; // đo từ ảnh cá đã tô màu
+  assert.deepEqual(Object.keys(PETS['Cá'].colors), Object.keys(body));
+  for (const [name, colors] of Object.entries(PETS['Cá'].colors)) {
+    assert.deepEqual(colors, [art.COLORS[name].inner, art.COLORS[name].bubble], name + ': con trỏ phải lấy đúng màu trong demo');
+    const c = bubbleCursor(2, ...colors), n = c.size, o = 62 + ((n - 1 - n / 2) * n + n / 2) * 4, mid = [2, 1, 0].map(i => c.data[o + i]);
+    const off = Math.abs((hue(mid) - hue(rgb(body[name])) + 540) % 360 - 180);
+    assert.ok(off < 8, `${name}: ruột con trỏ lệch ${off.toFixed()}° so với thân cá`);
+    const fills = [], g = new Proxy({}, { get: () => () => {}, set: (_, k, v) => { if (k === 'fillStyle') fills.push(v); return true; } });
+    art.setColor(name); art.waterBubble(g, 0, 0, 5);
+    assert.ok(fills.some(f => f.startsWith(body[name])), `${name}: bong bóng cá thổi tô ${fills}`);
   }
 });
 test('cài đặt hỏng thì về mặc định', () => {
